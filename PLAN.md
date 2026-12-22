@@ -1,3 +1,135 @@
+# Phase 2 | Multi-robot fleet orchestration
+
+**Proposed for review. Implementation awaits approval.** The Phase 1 design is retained below. Only this planning document changes at this checkpoint.
+
+## Decision to review
+
+Use a centralized Python simulator with one integer clock. Assign released pickup and delivery orders to idle robots, plan safe movements against shared reservations, then commit every robot's next action simultaneously. Compare policies on identical workloads. A run can end with unfinished work and must explain why.
+
+The first experiment asks whether reducing empty travel to pickup improves throughput or instead creates queues at shared aisles. Compare all three policies across the same fleet sizes, layouts, realized orders, seeds and time limits. Report unfinished orders alongside latency to avoid favoring policies that complete only easy jobs.
+
+## Repository baseline
+
+Inspected main at fb2ed92. All 18 existing pytest cases passed before planning.
+
+- In backend/warehouse, model.py binds one start and goal to a grid. pathfinding.py closes cells by position and returns one spatial route. simulation.py times that search. api.py exposes POST /api/simulate. None represents concurrent occupancy.
+- In frontend/src, App.tsx owns one layout, run and playhead. playback.ts interpolates between indexed positions. WarehouseCanvas.tsx and draw.ts render one robot. Keep this mode, its default preview, controls, metrics and API contract intact.
+- Retain Python, FastAPI, pytest, React, TypeScript, Vite and Canvas. Add no required dependency or persistent service. Keep the Phase 1 search as a regression reference. Share only tested grid bounds and static neighbor helpers where useful.
+
+## Proposed boundaries
+
+| Proposed location | Responsibility |
+| --- | --- |
+| backend/warehouse/fleet/model.py | Immutable scenario, stable robot and order IDs, task stages, runtime state and events |
+| fleet/workload.py | Validate explicit orders or generate a repeatable workload with a run-local seeded generator |
+| fleet/allocation.py | Common strategy interface, queue ordering, static distance cache and feasible pairs |
+| fleet/matching.py | Minimum-cost matching on a bipartite graph, independent of grid and clock |
+| fleet/reservations.py | Vertex and edge ownership, tentative holds, replacement and conflict checks |
+| fleet/routing.py | Space-time A* for one active waypoint against a reservation snapshot |
+| fleet/recovery.py | Track blockers and stalls, choose bounded retry and yielding actions |
+| fleet/engine.py | Own the clock, release work, apply assignments, validate joint moves and emit immutable tick records |
+| fleet/metrics.py and fleet/export.py | Derive cumulative metrics from events and serialize experiments for headless and browser use |
+| backend/warehouse/api.py and fleet_api.py | Register a separate fleet router, validate HTTP input and serialize results |
+| frontend/src/fleet/ | Fleet configuration, typed API client, replay, Canvas layers, roster and metric panel |
+| backend/tests/fleet/ | Policy fixtures, independent trace checks, headless scenarios, API and export tests |
+
+The engine depends on policies and records. Policies return proposals without moving robots. HTTP and Canvas are consumers. A Python caller can step one tick, iterate a run, or collect a complete experiment without importing FastAPI or starting a browser.
+
+## Clock, workload and state
+
+- Use Phase 1 coordinates, static shelving and four orthogonal directions. Each robot occupies one cell, carries one order and spends one tick per move or wait. Pickup and delivery are instantaneous at the waypoint. Acceleration, turning, charging, battery limits and physical clearance remain out of scope.
+- Accept explicit unique robot IDs and distinct open starts, or a fleet size with deterministic placement from sorted open cells using a dedicated seeded random stream. Reject overcapacity, duplicate IDs, malformed cells, blocked endpoints and negative release ticks. Permit shared workstations across orders.
+- An order has a unique ID, release tick, pickup and delivery. Use a central queue ordered by release tick then ID. Track queued, assigned, picked up, delivered and failed outcomes. Preserve unfinished stage and reason on termination. Never silently discard a job or transfer a carried load.
+- For generated experiments, use independent random streams for orders and placement so changing fleet size does not change the orders. Save the realized workload and starting positions. Use stable IDs, sorted iteration and fixed action order for ties. Record the seed and versions. Exclude wall-clock timings from deterministic comparisons.
+
+### One tick from t to t + 1
+
+1. At t, retire the previous tick's completed state to idle. Release eligible orders, reject statically impossible work, then allocate once from the same snapshot. Emit assigned events. A robot already at pickup collects immediately. If already at both endpoints, complete once at t and defer reassignment until the next tick.
+2. Target pickup until collection and delivery afterward. Plan in deterministic priority order. A waiting robot retains its assignment. Idle and completed robots remain physical occupants.
+3. Validate every proposed transition together before mutating state. Apply one action per robot simultaneously. Record moving for a changed cell, waiting for a held active order, and idle for unassigned stationary time. Recovery moves carry an explicit reason. Assignment is visible as a dispatch event even if movement follows immediately.
+4. At t + 1 process arrivals, pickup before delivery, mark completed for the arrival snapshot, update counters and emit events. Record interval actions separately from the arrival state so the last move counts. Stop when all tasks are terminal, a safety or work limit is reached, or recovery is exhausted. With only future releases, advance time without declaring deadlock.
+
+## Routing and reservation contract
+
+Use prioritized space-time A* with a rolling horizon. Search states are (x, y, absolute tick). Successors are up, right, down, left and wait, each costing one. Manhattan distance to the current waypoint remains a lower bound. Order by estimated total cost, remaining distance and insertion order. Reaching the same cell later can be essential, so close time-stamped states only.
+
+- Reserve each occupied (cell, t) and each directed (from, to, t) for the interval ending at t + 1. A move requires an open destination free at t + 1 and no opposite traversal in that interval. Following a robot into a vacated cell is allowed. Waiting reserves the same cell again. A moving robot cannot enter a parked robot's cell.
+- Begin each planning round with safe stationary holds for every robot through the horizon. Replace only the current robot's future holds, atomically, after validating its candidate. Pad short paths with waits through the horizon. Keep holds on failure. Commit only the first joint step, then rebuild from actual positions. This conservative approach can miss coordinated moves but prevents a later planning failure from invalidating earlier moves.
+- Start with a 16-tick horizon. If the waypoint is farther away, choose a safe horizon frontier by smallest remaining static grid distance, then stable search order. A shorter path must permit a safe hold. If no safe candidate is found within budget, retain the wait and report the reason. A horizon cutoff does not prove infeasibility.
+- Default priority favors longer blocked time, then older assignment and robot ID. Use static connected components to identify disconnected legs. An unreachable pickup from every robot or disconnected delivery fails explicitly. Continue independent feasible orders. If joint validation ever fails, commit no conflicting move and return a diagnostic trace.
+
+### Deadlock handling and termination
+
+Track owners of rejected moves. A cycle of robots blocked by one another for three consecutive ticks is a deadlock signal. Also flag a stall after eight active ticks without pickup, delivery or improvement in the best static distance to an active waypoint. Track this per blocked group so movement elsewhere cannot hide starvation. Distinguish suspected stalls from observed cycles and log one event per episode.
+
+Try at most three deterministic recovery rounds per episode. Rotate priority within the group, then try a wider 32-tick horizon, then route a selected blocker, including an idle one, to a reachable free side cell off the contested route. Apply the same reservation checks throughout. Give each round at most eight ticks to restore progress. If exhausted, safely hold the group and allow independent work to finish. End as stalled once no independent work remains. Return involved IDs, failed attempts and unfinished orders. The global tick and search budgets also bound repeated episodes and livelock.
+
+**Guarantee and limits.** The proposed safety property is collision-free committed discrete steps under the stated model. Prioritized planning is incomplete and has no global route-cost or makespan guarantee. Conservative holds, narrow aisles, parked robots and short windows can prevent otherwise feasible solutions. A stall detector can mistake a long detour for deadlock. A joint optimal solver would increase search cost and complicate the first comparison of dispatch policies.
+
+## Allocation policies
+
+Each policy receives the same ordered queue, idle robot snapshot and feasible static distances. It returns distinct robot–order pairs. The engine verifies uniqueness and eligibility before committing. Reconsider skipped orders at the next dispatch. Cache breadth-first distance maps from pickups on the undirected floor, invalidating on layout changes. Unlike Manhattan distance, these costs include shelf detours.
+
+| Strategy | Exact rule | Interpretation |
+| --- | --- | --- |
+| FIFO | Visit oldest released orders first. Choose the longest-idle reachable robot, then lowest robot ID. | Simple queue fairness baseline, potentially high empty travel |
+| Nearest available | Visit the same order sequence. Choose the reachable idle robot with least static travel to pickup, then lowest ID. | Greedy choices can consume the best robot for a later order |
+| Minimum-cost batch | Consider all released queued orders and idle robots. Maximize feasible pair count first, then minimize the sum of robot-to-pickup distances. Use stable graph traversal for equal costs. | Minimizes estimated empty travel for this dispatch. May defer distant jobs and ignores future congestion |
+
+Use a unit-capacity minimum-cost flow network with source → robots → orders → sink. Omit infeasible edges. Repeatedly augment along a shortest residual path, including reverse edges for reassignment, until none remains. Use reduced-cost potentials and heap-based Dijkstra with initially nonnegative costs. This handles rectangular batches and forbidden pairs without artificial penalties or a new solver dependency. The cost is maintaining a small matching routine. Require comparison against exhaustive feasible matchings on tiny matrices before integration. Revisit an established solver if scale or maintenance warrants it.
+
+## Analytics and reproducibility
+
+Use completed simulated intervals T and fleet size R. Metrics at playback tick t include only events through t. Time is measured in ticks, distance in cell moves.
+
+| Measure | Definition |
+| --- | --- |
+| Throughput | Delivered orders divided by T, with raw delivered count and elapsed ticks |
+| Mean and P95 completion | Delivery tick minus release tick, including queue delay. Arithmetic mean and sorted observation at one-based rank ceil(0.95 × delivered count) |
+| Utilization | Per robot, intervals with an assigned order divided by T, including waiting. Fleet utilization divides total busy intervals by R × T |
+| Travel distance | Count cell changes per robot and in total. Split empty, loaded and unassigned recovery travel into disjoint categories |
+| Waiting time | Stationary intervals while assigned, excluding idle time. Also report queue delay from release to assignment separately |
+| Deadlocks | Distinct persistent blocking-cycle episodes, suspected stalls, recoveries attempted, resolved and exhausted, with ticks and IDs |
+
+Use null for undefined rates and empty latency samples. Include queued, unreleased, active, failed and delivered counts so truncated runs remain interpretable. For example, two robots over ten ticks with deliveries taking two and six ticks give throughput 0.2 orders/tick, mean four and P95 six. Eight busy robot-ticks give 40% fleet utilization.
+
+Export versioned JSON containing layout, seed, realized inputs, policy, limits, engine version, stop reason, trace and metrics. Provide CSV summaries per run, robot and task with stable column order and units. Use the same aggregation and export functions in Python and HTTP. Replaying exported inputs must reproduce logical events and metrics. Do not include machine-dependent durations in equality checks.
+
+## API, visualization and scale
+
+Add POST /api/fleet/simulate alongside the unchanged Phase 1 route. Return tick zero, compact per-tick robot positions, actions, state and task IDs, ordered task and recovery events, cumulative metrics and final outcomes. Reject malformed scenarios with HTTP 422. Valid runs report finished, stalled, tick limit, work limit or safety stop with explicit diagnostics. A finished run may include failed orders. Keep transport errors distinct.
+
+Add a fleet mode with fleet size, placement, orders, seed, allocation policy, tick limit and playback speed. Reuse the existing playhead for synchronized interpolation. Show stable robot IDs and colors, state and assignment in a roster, pickup and delivery markers, actual trails and the selected robot's upcoming replay path. Label the latter as recorded future movement. Show live metrics for the displayed tick, with final results available separately. Preserve pause, resume, reset and cancellation of stale responses. Provide JSON and CSV downloads.
+
+**Proposed scope for live metrics.** Precompute a bounded run in Python and update the dashboard during replay. This keeps the clock reproducible and avoids server sessions. Users wait for computation before playback and cannot inject orders mid-run. Streaming would be a separate decision if live observation during computation is required.
+
+### Complexity and risk controls
+
+Let V be open cells, H the horizon, R robots, Q released queued tasks, P distinct pickup cells, T ticks and K the number of matched pairs. Bounds assume a four-neighbor grid.
+
+- A single space-time search costs O(VH log(VH)) time and O(VH) memory. Replanning each tick for all robots gives O(TRVH log(VH)) time before bounded retries. Sparse reservations use O(RH) memory with expected constant-time lookups. Trace storage is O(TR) plus task and diagnostic events.
+- Static distance preprocessing costs O(PV) time and memory for cached maps. Greedy pair scanning costs O(RQ) after ordering. For N graph vertices and E residual arcs, batch matching costs O(K E log N) time and O(N + E) memory per dispatch. E grows with feasible pairs. Recompute only when eligibility or costs change.
+- Initial interactive limits for review are 16 robots, 100 orders, 1,000 ticks, 10,000 expansions per search and two million expansions per run. Keep Phase 1 grid bounds. Charge recovery searches to the same run budget. Expose limits and termination reasons. Use deterministic work counts rather than elapsed time. Measure runtime, memory and response size before raising limits. These are provisional safeguards, not performance claims.
+- Validate ownership on every tick, including recovery and terminal holds. Report starvation and unfinished orders. Do not use completion-only statistics to rank truncated runs. Prefer selecting one path over drawing every projected route on a crowded floor.
+
+## Milestones and acceptance gates
+
+Implement in order after approval. At each gate run the existing regression suite plus the new deterministic tests, record results and push a focused commit before proceeding. Stop and correct failures before starting the next milestone.
+
+| Gate | Deliverable | Required evidence |
+| --- | --- | --- |
+| 1 | Headless clock, robot states, order lifecycle and seeded workload | Identical initial inputs and ordered events for repeated seeds. Validate unique IDs, distinct starts, simultaneous releases, zero-length legs, future releases and exactly-once completion. Phase 1 tests remain green. |
+| 2 | Reservation table and single-agent space-time search | Reject same-cell arrivals and opposite edge swaps. Allow following into a vacated cell and waiting until a reservation expires. Test stationary holds, transactional rollback, expiry, disconnected targets and a route longer than H. |
+| 3 | Central execution, FIFO and recovery | Independently check every trace for legal moves, open cells, unique occupancy and zero swaps. Two crossing routes must both finish. Test an aisle with a passing bay, a one-cell-wide two-robot swap with no escape, successful yielding, bounded unsuccessful recovery and an independent robot completing during blockage. |
+| 4 | Nearest and batch policies | Check FIFO order, duration of idleness, deterministic ties, obstacle detours, rectangular inputs and forbidden pairs. For costs [[1,2],[2,5]] with rows as robots, greedy costs 6 and batch costs 4. Compare pair count and cost against exhaustive enumeration. No duplicate ownership or delivery before pickup. |
+| 5 | Analytics, exports and fleet HTTP contract | Hand-check metric formulas, P95 rank, empty samples, partial failures and termination limits. Re-run exported inputs and compare logical results with headless and HTTP runs. Verify the original endpoint and response fields. |
+| 6 | React fleet view and integrated experiments | Type-check and build. Verify desktop and phone playback, roster, selected route, metrics at intermediate ticks, reset during a request, downloads and Phase 1 controls. Changing speed must leave final metrics unchanged. |
+| 7 | Reproducibility and limits report | Run each strategy on identical saved workloads at 1, 4 and 8 robots for three fixed seeds. Repeat each run and compare traces. Report failures, throughput, latency, utilization, distance, waits, deadlocks, runtime and payload size. Document limits and avoid generalizing from this small benchmark. |
+
+**Approval requested** for the prioritized reservation approach, recovery budgets, empty-travel assignment objective and replay-based live dashboard. No Phase 2 implementation, dependency changes or deployment until approval.
+
+---
+
 # Phase 1 | Single-robot warehouse navigation
 
 **Status — Approved and implemented locally.** See [README.md](README.md) for setup and the initial route preview.
