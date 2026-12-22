@@ -1,6 +1,6 @@
 # Phase 1 | Single-robot warehouse navigation
 
-**Status — Proposed, awaiting approval.** No implementation or deployment has started.
+**Status — Approved and implemented locally.** See [README.md](README.md) for setup and the initial route preview.
 
 ## Engineering question
 
