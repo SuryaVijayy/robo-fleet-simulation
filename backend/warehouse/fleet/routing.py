@@ -55,6 +55,8 @@ def route(grid, table, owner, target, distances, budget):
         if t==table.end:
             if best is None or costs[p]<costs[best[0]]:
                 best,reason = (p,t),"horizon"
+                if costs[p] == costs[start] - (table.end-table.now):
+                    break
             continue
         if expanded>=budget.per_search or budget.remaining<=0:
             if best is None:
