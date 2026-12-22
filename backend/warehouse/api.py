@@ -1,0 +1,27 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
+
+from .model import Scenario
+from .simulation import Run, simulate
+
+app = FastAPI(title="Robo Fleet Simulation")
+Point = tuple[StrictInt, StrictInt]
+
+
+class Layout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    width: StrictInt = 20
+    height: StrictInt = 20
+    start: Point
+    goal: Point
+    obstacles: list[Point] = Field(default_factory=list, max_length=10000)
+
+
+@app.post("/api/simulate")
+def run(layout: Layout) -> Run:
+    try:
+        scenario = Scenario(layout.width, layout.height, layout.start,
+                            layout.goal, frozenset(layout.obstacles))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return simulate(scenario)
