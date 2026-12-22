@@ -74,6 +74,7 @@ class Engine(Clock):
         self.distances=Distances(scenario)
         self.recovery=Recovery()
         self.budget=budget or Budget()
+        self.initial_budget=self.budget.remaining
         self.blockers={}
         self.stop=None
         self.frames=[]
