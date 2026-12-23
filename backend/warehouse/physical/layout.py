@@ -24,7 +24,7 @@ from ..operations.model import (
 Point = tuple[float, float]
 
 
-class PhysicalProfile(Profile):
+class PhysicalProfile(Profile, frozen=True):
     motion: Literal["ideal", "omni", "differential"] = "ideal"
     reverse_m_s: Positive = 0.65
     accel_m_s2: Positive = 0.8
