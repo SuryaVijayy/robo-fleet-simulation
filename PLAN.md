@@ -1,6 +1,6 @@
 # Phase 2 | Multi-robot fleet orchestration
 
-**Proposed for review. Implementation awaits approval.** The Phase 1 design is retained below. Only this planning document changes at this checkpoint.
+**Approved and implemented.** See the [run guide](README.md) and [validation results](benchmarks/README.md). The original design and Phase 1 plan are retained below.
 
 ## Decision to review
 
@@ -126,7 +126,7 @@ Implement in order after approval. At each gate run the existing regression suit
 | 6 | React fleet view and integrated experiments | Type-check and build. Verify desktop and phone playback, roster, selected route, metrics at intermediate ticks, reset during a request, downloads and Phase 1 controls. Changing speed must leave final metrics unchanged. |
 | 7 | Reproducibility and limits report | Run each strategy on identical saved workloads at 1, 4 and 8 robots for three fixed seeds. Repeat each run and compare traces. Report failures, throughput, latency, utilization, distance, waits, deadlocks, runtime and payload size. Document limits and avoid generalizing from this small benchmark. |
 
-**Approval requested** for the prioritized reservation approach, recovery budgets, empty-travel assignment objective and replay-based live dashboard. No Phase 2 implementation, dependency changes or deployment until approval.
+**Implementation note.** Recovery tries an adjacent free yielding cell. The browser replays bounded runs. See README for runtime semantics and known limitations.
 
 ---
 

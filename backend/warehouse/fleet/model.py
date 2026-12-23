@@ -1,4 +1,5 @@
 """Immutable experiment inputs, mutable per-run state and recorded events."""
+
 from dataclasses import dataclass
 from typing import Literal
 
@@ -33,15 +34,25 @@ class Scenario:
     ticks: int = 300
 
     def __post_init__(self):
-        for n, cap in [(self.width, 100), (self.height, 100), (self.ticks, 1000),
-                       (len(self.robots), 16), (len(self.orders), 100)]:
+        for n, cap in [
+            (self.width, 100),
+            (self.height, 100),
+            (self.ticks, 1000),
+            (len(self.robots), 16),
+            (len(self.orders), 100),
+        ]:
             if type(n) is not int or not 1 <= n <= cap:
                 raise ValueError(f"Expected 1–{cap}, received {n}")
-        if self.policy not in ("fifo", "nearest", "batch") or type(self.seed) is not int:
+        if (
+            self.policy not in ("fifo", "nearest", "batch")
+            or type(self.seed) is not int
+        ):
             raise ValueError("Invalid policy or seed")
         for group in (self.robots, self.orders):
             ids = {x.id for x in group}
-            if len(ids) != len(group) or any(not isinstance(i, str) or not i.strip() for i in ids):
+            if len(ids) != len(group) or any(
+                not isinstance(i, str) or not i.strip() for i in ids
+            ):
                 raise ValueError("IDs must be unique and nonempty")
         starts = {r.cell for r in self.robots}
         if len(starts) != len(self.robots):
@@ -52,14 +63,22 @@ class Scenario:
         if any(type(o.release) is not int or o.release < 0 for o in self.orders):
             raise ValueError("Release ticks must be nonnegative integers")
         for x, y in points | self.obstacles:
-            if type(x) is not int or type(y) is not int or not (0 <= x < self.width and 0 <= y < self.height):
+            if (
+                type(x) is not int
+                or type(y) is not int
+                or not (0 <= x < self.width and 0 <= y < self.height)
+            ):
                 raise ValueError("Invalid grid cell")
 
     def neighbors(self, p):
         x, y = p
-        for a, b in ((x,y-1),(x+1,y),(x,y+1),(x-1,y)):
-            if 0 <= a < self.width and 0 <= b < self.height and (a,b) not in self.obstacles:
-                yield a,b
+        for a, b in ((x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y)):
+            if (
+                0 <= a < self.width
+                and 0 <= b < self.height
+                and (a, b) not in self.obstacles
+            ):
+                yield a, b
 
 
 @dataclass

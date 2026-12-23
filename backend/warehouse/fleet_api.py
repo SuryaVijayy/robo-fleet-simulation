@@ -5,52 +5,52 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from .fleet.engine import Engine
 from .fleet.export import report, tables
-from .fleet.model import Start, Order
+from .fleet.model import Order, Start
 from .fleet.workload import generate
 
-router=APIRouter(prefix="/api/fleet")
-Point=tuple[StrictInt,StrictInt]
+router = APIRouter(prefix="/api/fleet")
+Point = tuple[StrictInt, StrictInt]
 
 
 class Input(BaseModel):
-    model_config=ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid")
 
 
 class Placement(Input):
-    id:str=Field(min_length=1,max_length=40)
-    cell:Point
+    id: str = Field(min_length=1, max_length=40)
+    cell: Point
 
 
 class Job(Input):
-    id:str=Field(min_length=1,max_length=40)
-    pickup:Point
-    delivery:Point
-    release:StrictInt=0
+    id: str = Field(min_length=1, max_length=40)
+    pickup: Point
+    delivery: Point
+    release: StrictInt = 0
 
 
 class Experiment(Input):
-    width:StrictInt=20
-    height:StrictInt=20
-    obstacles:list[Point]=Field(default_factory=list,max_length=10000)
-    size:StrictInt=4
-    count:StrictInt=20
-    robots:list[Placement]|None=Field(default=None,max_length=16)
-    orders:list[Job]|None=Field(default=None,max_length=100)
-    policy:Literal["fifo","nearest","batch"]="fifo"
-    ticks:StrictInt=300
-    seed:StrictInt=42
+    width: StrictInt = 20
+    height: StrictInt = 20
+    obstacles: list[Point] = Field(default_factory=list, max_length=10000)
+    size: StrictInt = 4
+    count: StrictInt = 20
+    robots: list[Placement] | None = Field(default=None, max_length=16)
+    orders: list[Job] | None = Field(default=None, max_length=100)
+    policy: Literal["fifo", "nearest", "batch"] = "fifo"
+    ticks: StrictInt = 300
+    seed: StrictInt = 42
 
 
 @router.post("/simulate")
-def simulate_fleet(body:Experiment):
-    params=body.model_dump()
+def simulate_fleet(body: Experiment):
+    params = body.model_dump()
     if body.robots is not None:
-        params["robots"]=[Start(**r) for r in params["robots"]]
+        params["robots"] = [Start(**r) for r in params["robots"]]
     if body.orders is not None:
-        params["orders"]=[Order(**o) for o in params["orders"]]
+        params["orders"] = [Order(**o) for o in params["orders"]]
     try:
-        scenario=generate(**params)
+        scenario = generate(**params)
     except ValueError as exc:
-        raise HTTPException(422,str(exc)) from exc
-    data=report(Engine(scenario).run())
-    return {**data,"csv":tables(data)}
+        raise HTTPException(422, str(exc)) from exc
+    data = report(Engine(scenario).run())
+    return {**data, "csv": tables(data)}

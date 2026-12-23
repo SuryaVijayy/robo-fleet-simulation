@@ -26,7 +26,52 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://127.0.0.1:8000/docs). Vite proxies /api to FastAPI on port 8000. A hosted frontend would need a corresponding proxy to a running Python backend. The static build alone cannot compute routes.
 
-## Try an experiment
+## Phase 2 fleet orchestration
+
+Open [fleet mode](http://127.0.0.1:5173/?mode=fleet) after starting both servers. The default preview uses four robots, 20 orders, FIFO and seed 42. Click Configure to change them. Generated orders arrive in groups of five every ten ticks. The explicit JSON editor accepts the inputs object from an exported experiment, including shelf cells, robot starts, order IDs, release ticks and both endpoints. The generated form uses the standard layout.
+
+Select a robot from the roster or map. The dashed line shows the selected order's recorded future route. Solid trails show recent travel. P and D mark pickup and delivery. A yellow tag indicates a loaded robot. Playback speed and scrubbing only select recorded frames. Reset rewinds. Cancel during planning discards the response. The server can still finish its bounded computation. Final results & exports provides a full JSON experiment and separate run, robot and task CSVs.
+
+See [benchmark findings](benchmarks/README.md), [individual runs](benchmarks/runs.csv) and the [algorithm design and complexity](PLAN.md).
+
+### Run a headless experiment
+
+From backend, use Python 3.11 or later. The fleet engine works without the web packages.
+
+```python
+import json
+from pathlib import Path
+from warehouse.fleet.workload import generate
+from warehouse.fleet.engine import Engine
+from warehouse.fleet.export import report, replay, save
+
+inputs = json.loads(Path("../benchmarks/seed-42.json").read_text())
+inputs["robots"] = inputs["robots"][:4]
+from warehouse.fleet.model import Order, Start
+inputs["robots"] = [Start(r["id"], tuple(r["cell"])) for r in inputs["robots"]]
+inputs["orders"] = [Order(o["id"], tuple(o["pickup"]), tuple(o["delivery"]), o["release"])
+                    for o in inputs["orders"]]
+inputs["obstacles"] = list(map(tuple, inputs["obstacles"]))
+engine = Engine(generate(**inputs))
+result = report(engine.run())
+print(result["metrics"])
+save(result, Path("experiment"))
+assert replay(json.loads(Path("experiment/experiment.json").read_text())) == result
+```
+
+For a simpler empty-floor run use `Engine(generate(size=4, count=20, policy="batch", seed=42))`. Iterate the engine or call step() for individual frames. POST /api/fleet/simulate accepts the same generated parameters or explicit JSON arrays. Supplied robots and orders override size and count. See /docs for the schema. For frontend export checks run `node --experimental-strip-types --test tests/export.test.mjs` from frontend with Node 22.12+.
+
+### Interpreting fleet results
+
+- Use 1–16 robots, 1–100 orders and 1–1,000 simulated intervals. The clock begins at zero. Arrival marks a robot completed for one snapshot before it becomes available for reassignment. A frame's action describes the preceding interval. Its state includes dispatch at the current tick. Pickup and drop-off take no additional ticks.
+- FIFO selects the longest-idle eligible robot. Nearest uses shelf-aware distance to the oldest eligible pickup. Batch uses min-cost maximum matching on all released work. Only the current static pickup cost is optimized.
+- Each tick begins with stationary holds. Prioritized space-time A* replaces them with validated reservations, then the engine verifies simultaneous moves. The horizon starts at 16 and can grow to 32. Each search has 10,000 expansions and the run has two million. Waits count toward utilization for assigned robots. Utilization is busy robot-ticks divided by all available robot-ticks.
+- The detector tracks one immediate distance-reducing blocker per waiting robot. A cycle lasting three ticks or eight ticks without progress triggers up to three eight-tick recovery rounds. The last round tries a free adjacent yielding cell. This local heuristic can miss cycles or flag long detours. Frozen robots keep occupying their cells. Prioritized planning is incomplete and offers no global optimality guarantee.
+- Inspect stop reason and unfinished orders together. A disconnected order can fail even when the run finishes. Stalled or limited runs preserve unfinished work. Undefined metrics are null. Throughput counts delivered orders per tick. P95 uses nearest rank. Time and distance use logical ticks and cell moves.
+
+## Phase 1 single-robot experiment
+
+Open [single-robot mode](http://127.0.0.1:5173/?mode=single).
 
 The default 20 × 20 floor has 96 shelf cells. From (1, 17) to (18, 2), the robot must move at least 17 columns and 15 rows. The preview achieves this lower bound of **32 moves** and expands **64 nodes**. Several shortest paths exist.
 
