@@ -3,6 +3,7 @@
 from math import dist, inf
 from time import perf_counter
 
+from .access import Access
 from .budget import Budget, mass, terminal
 from .capacity import capture
 from .engine import PhysicalEngine
@@ -22,6 +23,7 @@ class KineticEngine(PhysicalEngine):
         self.lattice = Lattice(self.planner, s.objective)
         self.energy = Budget(self, s)
         self.table = TimedTraffic(self.planner.floor, s)
+        self.access = Access(s)
         self.now = 0
         self.disruptions = {}
         self.execution_s = 0
@@ -34,6 +36,11 @@ class KineticEngine(PhysicalEngine):
                     self.disruptions.setdefault(int(t), set()).add((t, u.id, kind))
 
     def validate_stations(self):
+        self.ports = (
+            set(self.services)
+            | {p for j in self.orders for p in (j.pickup, j.delivery)}
+            | set(self.energy.berths)
+        )
         for station in self.s.services + self.s.chargers:
             for target in station.cells:
                 if not any(
@@ -82,12 +89,46 @@ class KineticEngine(PhysicalEngine):
             yaw is None or not changed(self.table.headings[r.id], yaw)
         )
 
+    def dispatch(self):
+        super().dispatch()
+        if self.access.policy.admission == "scheduled":
+            # Existing requests keep their place. On the same tick prefer robots
+            # already at the requested port and then the shorter approach.
+            ready = [
+                r
+                for r in self.bots.values()
+                if r.job
+                and not r.down
+                and r.id not in self.table.moves
+                and r.id not in self.coordinator.lease
+            ]
+            for r in sorted(ready, key=lambda r: (dist(r.cell, r.goal()), r.id)):
+                self.access.register(r)
+
+    def release(self, r):
+        self.access.release(r.id)
+        super().release(r)
+
+    def complete_service(self, r, at):
+        self.access.release(r.id)
+        super().complete_service(r, at)
+
+    def before_approach(self, r):
+        return self.access.approach(self, r)
+
     def decide(self, r):
         if r.id in self.table.moves and self.table.moves[r.id].emergency:
             return "braking"
-        return super().decide(r)
+        if r.id in self.access.relocations:
+            if r.id in self.table.moves:
+                return self.access.relocations[r.id]
+            del self.access.relocations[r.id]
+        state = super().decide(r)
+        if state == "idle":
+            return self.access.park(self, r) or state
+        return state
 
-    def attempt(self, r, template, factor, escape=False):
+    def attempt(self, r, template, factor, escape=False, relocation=False):
         kg = mass(r)
         m = leg(
             r.p,
@@ -100,7 +141,7 @@ class KineticEngine(PhysicalEngine):
             self.t,
             template.parallel,
         )
-        if escape and m.duration > 8:
+        if escape and not relocation and m.duration > 8:
             return False
         need = self.energy.estimate(
             r.p,
@@ -175,6 +216,7 @@ class KineticEngine(PhysicalEngine):
             if corridor.intersects(self.table.shapes[rid].footprint(b, m.heading)):
                 continue
             if self.attempt(other, m, 1 - other.p.variability, True):
+                self.access.relocations.pop(rid, None)
                 self.pending.pop(rid, None)
                 self.paths[rid] = (other.cell, b)
                 other.state = "yielding"
@@ -183,6 +225,7 @@ class KineticEngine(PhysicalEngine):
 
     def interrupt(self, r, lock=False):
         for rid in self.table.interrupt(r.id, self.now, lock):
+            self.access.relocations.pop(rid, None)
             self.pending.pop(rid, None)
             self.paths.pop(rid, None)
             self.log(

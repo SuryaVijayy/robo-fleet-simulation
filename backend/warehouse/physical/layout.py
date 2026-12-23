@@ -131,7 +131,16 @@ class Aisle(Spec):
         )
 
 
+class AccessPolicy(Spec):
+    admission: Literal["arrival", "scheduled"] = "arrival"
+    staging: Literal["hold", "designated"] = "hold"
+    parking: Literal["stay", "clear", "designated"] = "stay"
+    waiting_positions: list[Point] = Field(default_factory=list, max_length=100)
+    parking_positions: list[Point] = Field(default_factory=list, max_length=100)
+
+
 class Layout(Scenario):
+    access: AccessPolicy = Field(default_factory=AccessPolicy)
     version: Literal[4, 5] = 4
     substeps: int = Field(default=5, ge=1, le=50)
     reservation: Literal["timed", "whole"] = "timed"
@@ -179,7 +188,28 @@ class Layout(Scenario):
         for item in [*self.zones, *self.aisles, *self.closures]:
             if not boundary.covers(item.polygon()):
                 raise ValueError("Zone, closure or aisle extends beyond the floor")
-        points = (
+        policy = self.access
+        if policy != AccessPolicy() and all(
+            u.profile.motion == "ideal" for u in self.robots
+        ):
+            raise ValueError("Access policies require a finite-motion fleet")
+        if policy.staging == "designated" and (
+            not policy.waiting_positions or policy.admission != "scheduled"
+        ):
+            raise ValueError(
+                "Designated staging requires scheduled access and waiting positions"
+            )
+        if policy.parking == "designated" and not policy.parking_positions:
+            raise ValueError("Provide designated parking positions")
+        spaces = policy.waiting_positions + policy.parking_positions
+        ports = {p for station in self.services + self.chargers for p in station.cells}
+        ports.update(self.demand.pickups + self.demand.deliveries)
+        ports.update(p for j in self.orders or [] for p in (j.pickup, j.delivery))
+        if len(set(spaces)) != len(spaces) or ports.intersection(spaces):
+            raise ValueError(
+                "Waiting and parking positions must be distinct from each other and service locations"
+            )
+        points = spaces + (
             [r.cell for r in self.robots] + self.demand.pickups + self.demand.deliveries
         )
         for group in (self.chargers, self.services):

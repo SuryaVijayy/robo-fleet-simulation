@@ -9,6 +9,8 @@ DELAYS = ("routing", "workstation", "charging", "staging", "recovery")
 
 def capture(engine, frame):
     for row in frame["robots"]:
+        if hasattr(engine, "access") and engine.access.policy.admission == "scheduled":
+            row["access_queued"] = row["id"] in engine.access.queue
         row["blockers"] = [c["robot"] for c in engine.intents.get(row["id"], ())]
 
 
@@ -77,7 +79,7 @@ def analyze(engine, warm=0, stop=None):
                     cause = "routing"
             if cause:
                 counts[cause] += 1
-            if cause == "workstation" and station:
+            if (cause == "workstation" or row.get("access_queued")) and station:
                 waits[station] += 1
         for event in engine.events[cursor : frame["event_count"]]:
             kind = event["kind"]
@@ -145,7 +147,7 @@ def analyze(engine, warm=0, stop=None):
         / (span * sum(limits.values()))
         if limits
         else None,
-        "mean_queue": delays["workstation"] / span,
+        "mean_queue": sum(t["wait"] for t in totals.values()) / span,
         **{key + "_s": delays[key] for key in DELAYS},
     }
     resources = [

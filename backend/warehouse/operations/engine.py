@@ -294,6 +294,9 @@ class Engine:
     def at_goal(self, r):
         return r.cell == r.goal()
 
+    def before_approach(self, r):
+        return None
+
     def decide(self, r):
         if r.down:
             return "failed"
@@ -306,6 +309,9 @@ class Engine:
                 return "charging"
             return "to_charger" if self.move(r, r.goal()) else "blocked_charger"
         while r.job:
+            waiting = self.before_approach(r)
+            if waiting:
+                return waiting
             if not self.at_goal(r):
                 return "moving" if self.move(r, r.goal()) else "blocked"
             state = self.service_at(r)

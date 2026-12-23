@@ -80,7 +80,19 @@ class Coordinator:
         for rid, r in engine.bots.items():
             target = r.goal()
             attempt = engine.intents.get(rid)
-            if not target or r.down:
+            if (
+                not target
+                or r.down
+                or r.state
+                in (
+                    "access_wait",
+                    "staging",
+                    "staged",
+                    "stage_blocked",
+                    "parking",
+                    "park_blocked",
+                )
+            ):
                 self.progress.pop(rid, None)
                 continue
             key = (target, r.job.id if r.job else None, r.loaded)

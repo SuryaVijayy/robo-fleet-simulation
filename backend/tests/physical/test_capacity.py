@@ -67,3 +67,121 @@ def test_censored_and_zero_duration():
     )
     station = r["capacity"]["stations"][0]
     assert station["arrivals"] == station["visits"] == 2 and station["service_s"] == 0
+
+
+def pair(**kwargs):
+    return one(
+        **(
+            {
+                "ticks": 45,
+                "robots": [
+                    {
+                        "id": k,
+                        "cell": [2, y],
+                        "profile": {
+                            "motion": "differential",
+                            "mtbf_s": 0,
+                            "variability": 0,
+                        },
+                    }
+                    for k, y in zip("AB", (2, 6))
+                ],
+                "access": {"admission": "scheduled"},
+                "services": [{"cells": [[2, 2], [2, 6]], "capacity": 1}],
+                "orders": [
+                    {
+                        "id": k,
+                        "pickup": [2, y],
+                        "delivery": [8, y],
+                        "load": 10,
+                        "unload": 1,
+                    }
+                    for k, y in zip("AB", (2, 6))
+                ],
+            }
+            | kwargs
+        )
+    )
+
+
+def test_schedule_respects_resource_capacity_and_waits():
+    for capacity in (1, 2):
+        s = pair()
+        s.services[0].capacity = capacity
+        r = run(s, check_clearance=True)
+        station = r["capacity"]["stations"][0]
+        assert r["metrics"]["completed"] == 2 and r["metrics"]["collisions"] == 0
+        assert station["service_s"] == 20
+        assert station["peak_queue"] == 2 - capacity
+        assert not r["metrics"]["recovery_attempt"] and not r["metrics"]["starvation"]
+        assert r["frames"][1]["robots"][1]["state"] == (
+            "access_wait" if capacity == 1 else "loading"
+        )
+
+
+def test_designated_stage_and_parking_keep_motion_constraints():
+    from math import sin
+
+    s = pair(
+        access={
+            "admission": "scheduled",
+            "staging": "designated",
+            "waiting_positions": [[4, 6]],
+            "parking": "designated",
+            "parking_positions": [[8, 3.3], [8, 4.7]],
+        }
+    )
+    e = Engine(s, check_clearance=True).run()
+    assert len(e.delivered) == 2
+    assert any(
+        r["state"] == "staged" and r["cell"] == (4, 6)
+        for f in e.frames
+        for r in f["robots"]
+    )
+    assert {r.cell for r in e.bots.values()} == set(s.access.parking_positions)
+    for f in e.frames:
+        assert f["collisions"] == 0
+        for r in f["robots"]:
+            for point in r["samples"]:
+                assert abs(point["v"] * sin(point["direction"] - point["yaw"])) < 1e-8
+
+
+def test_fault_releases_grant_and_retains_stopped_body():
+    s = pair()
+    s.robots[0].failures = [1]
+    e = Engine(s, check_clearance=True)
+    e.step()
+    assert e.access.grants == {"A": (2, 2)}
+    e.step()
+    assert e.access.grants == {"B": (2, 6)}
+    assert e.table.positions["A"] == (2, 2)
+
+
+def test_shared_zero_service_endpoint_and_idle_clear():
+    from physical_benchmark import aisle_setup
+    from warehouse.physical.layout import AccessPolicy
+
+    s = aisle_setup(2.4, 0.55, 3)
+    for u in s.robots:
+        u.profile = u.profile.model_copy(update={"motion": "differential"})
+    old = run(s, check_clearance=True)
+    s.access = AccessPolicy(admission="scheduled", parking="clear")
+    new = run(s, check_clearance=True)
+    assert old["metrics"]["completed"] == 1
+    assert new["metrics"]["completed"] >= 2
+    assert new["metrics"]["recovery_attempt"] < old["metrics"]["recovery_attempt"]
+    assert new["metrics"]["collisions"] == 0
+
+
+def test_invalid_waiting_locations():
+    import pytest
+
+    for p in [[2, 2], [1, 1], [-2, 0]]:
+        with pytest.raises(ValueError):
+            pair(
+                access={
+                    "admission": "scheduled",
+                    "staging": "designated",
+                    "waiting_positions": [p],
+                }
+            )
