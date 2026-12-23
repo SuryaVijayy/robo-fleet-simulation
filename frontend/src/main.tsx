@@ -1,3 +1,4 @@
+import Editor from './physical/Editor'
 import Operations from './operations/Operations'
 import { createRoot } from 'react-dom/client'
 import App from './App'
@@ -10,6 +11,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   ) : new URLSearchParams(location.search).get('mode') === 'operations' ? (
     <Operations />
+  ) : new URLSearchParams(location.search).get('mode') === 'physical' ? (
+    <Editor />
   ) : (
     <Fleet />
   ),

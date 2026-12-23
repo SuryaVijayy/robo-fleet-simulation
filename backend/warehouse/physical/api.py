@@ -1,25 +1,35 @@
-from fastapi import APIRouter, HTTPException
-from pydantic import Field
+from math import ceil, sqrt
 
-from ..operations.results import Batch, batch, exports
+from fastapi import APIRouter, HTTPException
+
+from ..operations.results import batch, exports
 from .engine import Engine
 from .layout import Layout
-from .results import run
+from .results import PhysicalBatch, run
 
 router = APIRouter(prefix="/api/physical")
 
 
-class PhysicalBatch(Batch):
-    scenarios: dict[str, Layout] = Field(min_length=1, max_length=12)
-
-
 @router.post("/validate")
-def validate(layout: Layout):
+def validate(layout: Layout, robot: int | None = None):
     try:
-        Engine(layout)
+        engine = Engine(layout)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"valid": True, "layout": layout.model_dump(mode="json")}
+    result = {"valid": True, "layout": layout.model_dump(mode="json")}
+    if robot is not None and 0 <= robot < len(layout.robots):
+        unit = layout.robots[robot]
+        shape = engine.table.shapes[unit.id]
+        floor = engine.planner.floor
+        pitch = max(layout.resolution, sqrt(layout.width * layout.height / 1600))
+        blocked = []
+        for x in range(ceil(layout.width / pitch)):
+            for y in range(ceil(layout.height / pitch)):
+                center = ((x + 0.5) * pitch, (y + 0.5) * pitch)
+                if not floor.free(shape.footprint(center, unit.heading), shape.model):
+                    blocked.append((x * pitch, y * pitch))
+        result["clearance"] = {"pitch": pitch, "blocked": blocked, "robot": unit.id}
+    return result
 
 
 @router.post("/simulate")

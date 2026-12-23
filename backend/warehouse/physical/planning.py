@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from heapq import heappop, heappush
 from itertools import count
-from math import ceil, dist
+from math import ceil, dist, hypot
 from typing import Protocol
 
 from ..model import Scenario as GridScenario
@@ -56,6 +56,8 @@ class AnyAngle:
             layout.resolution,
         )
         self.limit = limit
+        self.bounds = [item.polygon().bounds for item in layout.obstacles]
+        self.aisles = [(aisle.start, aisle.end) for aisle in layout.aisles]
         self.plan = lru_cache(maxsize=8192)(self.plan)
         self.valid = lru_cache(maxsize=32000)(self.valid)
 
@@ -80,6 +82,56 @@ class AnyAngle:
             if 0 < a < self.width and 0 < b < self.height and (a, b) != p:
                 yield a, b
 
+    def visibility_detour(self, start, goal, shape, heading):
+        # Candidate waypoints outside obstacle bounding boxes. This quick path
+        # precedes the sampled search and is bounded independently of grid size.
+        radius = hypot(
+            shape.width / 2 + shape.clearance, shape.length / 2 + shape.clearance
+        )
+        gap = radius * 1.03 + 0.015
+        corners = [
+            (x, y)
+            for a, b, c, d in self.bounds
+            for x in (a - gap, c + gap)
+            for y in (b - gap, d + gap)
+            if 0 < x < self.width and 0 < y < self.height
+        ]
+        for a, b in self.aisles:
+            length = dist(a, b)
+            ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+            corners.extend(
+                [
+                    (a[0] - gap * ux, a[1] - gap * uy),
+                    (b[0] + gap * ux, b[1] + gap * uy),
+                    a,
+                    b,
+                ]
+            )
+        corners = [
+            p
+            for p in corners
+            if p != start
+            and p != goal
+            and 0 < p[0] < self.width
+            and 0 < p[1] < self.height
+        ]
+        corners.sort(key=lambda p: (dist(start, p) + dist(p, goal), p))
+        nearby = corners[:16]
+        for u in nearby:
+            if not self.valid(shape, start, u, heading):
+                continue
+            at = angle(start, u)
+            if self.valid(shape, u, goal, at):
+                return start, u, goal
+            for v in nearby:
+                if (
+                    v != u
+                    and self.valid(shape, u, v, at)
+                    and self.valid(shape, v, goal, angle(u, v))
+                ):
+                    return start, u, v, goal
+        return ()
+
     def plan(self, start, goal, shape: Shape, heading=None):
         if start == goal:
             valid = self.floor.free(shape.footprint(start, heading or 0), shape.model)
@@ -90,6 +142,11 @@ class AnyAngle:
             shape.footprint(goal, 0), shape.model
         ):
             return Plan()
+        detour = (
+            self.visibility_detour(start, goal, shape, heading) if self.limit else ()
+        )
+        if detour:
+            return Plan(detour, "found")
         identifier = count()
         first = start, heading
         queue = [(dist(start, goal), next(identifier), 0.0, first)]

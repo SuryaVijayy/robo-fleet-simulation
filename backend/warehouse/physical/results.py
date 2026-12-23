@@ -1,13 +1,16 @@
 from time import perf_counter
 
-from ..operations.results import metrics
+from pydantic import Field
+
+from ..operations.results import Batch, metrics
 from .engine import Engine
+from .layout import Layout
 
 
 def run(layout, *, check_clearance=False):
     start = perf_counter()
     engine = Engine(layout, check_clearance=check_clearance).run()
-    final = metrics(engine)
+    final = dict(metrics(engine))
     # Wall-clock values stay outside the deterministic trace.
     diagnostics = {
         "failed_plans": engine.plans["unreachable"] + engine.plans["budget"],
@@ -26,3 +29,7 @@ def run(layout, *, check_clearance=False):
         "planning_ms": engine.planning_ms,
         "wall_ms": (perf_counter() - start) * 1000,
     }
+
+
+class PhysicalBatch(Batch):
+    scenarios: dict[str, Layout] = Field(min_length=1, max_length=12)

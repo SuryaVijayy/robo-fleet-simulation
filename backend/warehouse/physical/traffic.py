@@ -112,7 +112,9 @@ def audit(regions):
     if len(regions) < 2:
         return 0, None
     tree = STRtree(regions)
-    conflicts = sum(i < j for i, j in tree.query(regions, predicate="intersects").T)
+    conflicts = sum(
+        int(i < j) for i, j in tree.query(regions, predicate="intersects").T
+    )
     # For each robot, exclude itself from its search. Audit is optional at runtime.
     _, distances = tree.query_nearest(regions, exclusive=True, return_distance=True)
     clearance = 0.0 if conflicts else float(min(distances))

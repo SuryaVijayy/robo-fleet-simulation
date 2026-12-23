@@ -215,6 +215,9 @@ export default function Operations() {
           </svg>
           <strong>RoboFleet</strong>
           <span>Warehouse simulator</span>
+          <a className="switch" href="?mode=physical">
+            Physical editor
+          </a>
           <a className="switch" href="?mode=fleet">
             Fleet mode
           </a>
