@@ -37,6 +37,7 @@ class KineticEngine(PhysicalEngine):
         self.work = Counter()
         self.solver_ms = 0.0
         self.heat = {}
+        self.static_audit = None
         self.access = Access(s)
         self.now = 0
         self.disruptions = {}
@@ -371,7 +372,19 @@ class KineticEngine(PhysicalEngine):
             else area
             for k, area in self.table.regions.items()
         ]
-        hits, gap = audit(regions)
+        # Shapely geometries are immutable. Never reuse an audit across
+        # moving intervals, replaced poses or a change in ordering.
+        previous = self.static_audit
+        if (
+            not self.table.moves
+            and previous
+            and len(previous[0]) == len(regions)
+            and all(a is b for a, b in zip(previous[0], regions))
+        ):
+            hits, gap = previous[1]
+        else:
+            hits, gap = audit(regions)
+            self.static_audit = (regions, (hits, gap)) if not self.table.moves else None
         if hits and hi - lo > 0.001:
             mid = (lo + hi) / 2
             self.inspect(lo, mid)

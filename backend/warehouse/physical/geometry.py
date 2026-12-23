@@ -29,6 +29,7 @@ class Shape:
             else max(self.width, self.length) / 2
         )
 
+    @lru_cache(maxsize=4096)  # noqa: B019 - immutable shape and pose
     def rotation(self, at):
         # GEOS buffer vertices lie on the circle. Inflate to circumscribe it.
         return Point(at).buffer(
