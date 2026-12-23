@@ -1,5 +1,7 @@
 # Phase 4 | Physical geometry and continuous-space navigation
 
+**Implemented.** See [physical architecture](docs/PHYSICAL.md) and [benchmark and validation results](benchmarks/PHYSICAL.md).
+
 Baseline 62d67ae passes all 62 backend tests. Phase 3 measures integer cells, reserves endpoints and uses tick-quantized travel. Phase 4 adds a separate physical layout, planner, geometric reservation table and operations engine adapter. Retain the earlier API routes and screens and reuse policy, demand, reliability, resource and reporting logic. Use meters, radians and seconds with the renderer applying a separate viewport transform.
 
 1. Validate versioned physical JSON, simple polygons, station berths, aisle widths and directional and access rules.

@@ -13,3 +13,14 @@
 | Retain the tested 100-robot boundary | The historical 16 limit was configuration, confirmed by the [scaling study](../benchmarks/SCALING.md). Phase 3 also checks physical start availability, endpoint ownership and return energy. The largest accepted fleet may still congest. |
 
 See [model assumptions and formulas](OPERATIONS.md) and [observations](../benchmarks/OPERATIONS.md).
+
+# Phase 4 engineering decisions
+
+| Decision | Alternatives and consequences |
+| --- | --- |
+| Separate physical mode with shared operations clock | Replacing Phase 3 coordinates would invalidate existing layouts and metrics. A movement adapter shares dispatch and resource rules and preserves reproducible grid baselines. |
+| Shapely polygon predicates and swept polygons | A handwritten intersection kernel would increase testing and precision risk for concave shapes. Raster inflation alone can miss corners and between-tick conflicts. |
+| Oriented translation with a conservative turn disk | An all-circular body model would reject feasible straight rectangular transits. An exact angular sweep would admit more turns but complicate the first geometry baseline. |
+| Bounded visibility and sampled any-angle search | A full configuration-space graph over rotations is larger and difficult to reuse across profiles. Sampled fallback and aisle portals accept exact endpoints with predictable search bounds. |
+| Sweep ownership through each active leg | Relative-motion windows could admit more crossing combinations. The conservative envelope permits arbitrary failure stops and excludes crossings when safe temporal separation cannot be established. |
+| Local random streams and serial replications | Every decision remains traceable to one clock. More throughput from parallel trials would add infrastructure without improving simulation behavior. |

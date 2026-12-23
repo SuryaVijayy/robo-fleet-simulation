@@ -26,6 +26,10 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://127.0.0.1:8000/docs). Vite proxies /api to FastAPI on port 8000. A hosted frontend would need a corresponding proxy to a running Python backend. The static build alone cannot compute routes.
 
+## Phase 4 physical warehouse
+
+Open the [physical layout editor](http://127.0.0.1:5173/?mode=physical) to draw or import layouts, check robot clearance and replay meter-based motion. See the [geometry model and headless workflow](docs/PHYSICAL.md), [engineering decisions](docs/DECISIONS.md) and [grid comparison and sensitivity results](benchmarks/PHYSICAL.md).
+
 ## Phase 3 stochastic operations
 
 Open [Operations](http://127.0.0.1:5173/?mode=operations) for heterogeneous robots, seeded arrivals, charging, downtime and replicated experiments. Select a robot to edit its model, speed, payload, battery and reliability settings. Use Configure for demand and policies or Batch to compare replications. Physical size is stored as metadata only.

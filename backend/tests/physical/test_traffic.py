@@ -81,3 +81,25 @@ def test_partial_seconds_energy():
     assert result["metrics"]["distance_m"] == 0.5
     assert result["frames"][0]["robots"][0]["due"] == 0.25
     assert result["frames"][0]["robots"][0]["energy"] == 0.5
+
+
+def test_mixed_sizes_through_same_aisle():
+    from warehouse.physical.geometry import Shape
+    from warehouse.physical.planning import AnyAngle
+
+    s = layout(aisles=[{"start": [2, 4], "end": [8, 4], "width": 0.85}])
+    nav = AnyAngle(s)
+    small = Shape("circle", 0.55, 0.55, 0.05, "small")
+    large = Shape("circle", 1.0, 1.0, 0.05, "large")
+    assert nav.plan((1, 4), (7, 4), small).points
+    assert not nav.plan((1, 4), (7, 4), large).points
+
+
+def test_turn_cannot_hit_parked_neighbor():
+    u = unit("A", 3, 3)
+    u["profile"].update(footprint="rectangle", width_m=0.45, length_m=2.0)
+    v = unit("B", 3.85, 3.85, width=0.3)
+    s = layout(robots=[u, v])
+    t = Traffic(Floor(s), s.robots)
+    assert not t.reserve("A", (3, 6), 0, 1)
+    assert t.reserve("A", (6, 3), 0, 1)
