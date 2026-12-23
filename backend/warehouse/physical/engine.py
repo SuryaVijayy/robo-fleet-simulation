@@ -41,7 +41,16 @@ class PhysicalEnergy:
         return cost + min(self.leg(p, cell, b) for b in self.berths)
 
 
-class Engine(Operations):
+def Engine(s, check_clearance=False, *, diagnostics=False):
+    engine_type = PhysicalEngine
+    if any(u.profile.motion != "ideal" for u in s.robots):
+        from .kinetic import KineticEngine
+
+        engine_type = KineticEngine
+    return engine_type(s, check_clearance, diagnostics=diagnostics)
+
+
+class PhysicalEngine(Operations):
     def __init__(self, s, check_clearance=False, *, diagnostics=False):
         self.check_clearance = check_clearance
         self.planning_ms = 0.0
@@ -234,7 +243,7 @@ class Engine(Operations):
             return False
         leader_shape = self.table.shapes[leader.id]
         corridor = leader_shape.sweep(leader.cell, target, angle(leader.cell, target))
-        shape = self.table.shapes[other.id]
+        self.table.shapes[other.id]
         facing = angle(leader.cell, target)
         candidates = []
         for length in (0.75, 1.25, 1.75, 2.5):
@@ -254,24 +263,31 @@ class Engine(Operations):
                 )
                 candidates.append(b)
         for b in candidates:
-            heading = self.table.headings[other.id]
-            endpoint = shape.footprint(b, heading)
-            if corridor.intersects(endpoint) or not self.planner.floor.free(
-                endpoint, shape.model
-            ):
-                continue
-            speed = other.p.speed_m_s * (1 - other.p.variability)
-            duration = dist(origin, b) / speed
-            if duration > 8:
-                continue
-            cost = duration * other.p.move_wh_s
-            if other.wh + 1e-8 < cost + self.reserve(other, b):
-                continue
-            if self.try_reserve(other, b, speed, heading=heading):
-                self.pending.pop(other.id, None)
-                self.paths[other.id] = (origin, b)
-                other.state = "yielding"
+            if self.escape(other, b, corridor):
                 return True
+        return False
+
+    def escape(self, other, b, corridor):
+        origin = other.cell
+        shape = self.table.shapes[other.id]
+        heading = self.table.headings[other.id]
+        endpoint = shape.footprint(b, heading)
+        if corridor.intersects(endpoint) or not self.planner.floor.free(
+            endpoint, shape.model
+        ):
+            return False
+        speed = other.p.speed_m_s * (1 - other.p.variability)
+        duration = dist(origin, b) / speed
+        if duration > 8:
+            return False
+        cost = duration * other.p.move_wh_s
+        if other.wh + 1e-8 < cost + self.reserve(other, b):
+            return False
+        if self.try_reserve(other, b, speed, heading=heading):
+            self.pending.pop(other.id, None)
+            self.paths[other.id] = (origin, b)
+            other.state = "yielding"
+            return True
         return False
 
     def cancel_move(self, r):
@@ -346,11 +362,14 @@ class Engine(Operations):
         self.interval_conflicts = 0
         self.interval_clearance = None
         if self.check_clearance:
-            self.interval_conflicts, self.interval_clearance = audit(
-                list(self.table.regions.values())
+            self.audit_interval()
+
+    def audit_interval(self):
+        self.interval_conflicts, self.interval_clearance = audit(
+            list(self.table.regions.values())
+        )
+        if self.interval_clearance is not None:
+            self.clearance = min(
+                self.interval_clearance,
+                self.clearance if self.clearance is not None else inf,
             )
-            if self.interval_clearance is not None:
-                self.clearance = min(
-                    self.interval_clearance,
-                    self.clearance if self.clearance is not None else inf,
-                )

@@ -41,7 +41,7 @@ class Engine:
             for p in spec.cells:
                 self.services[p] = pool
         for r in self.bots.values():
-            if r.wh < self.energy.need(r.p, r.cell):
+            if r.wh < self.need(r, r.cell):
                 raise ValueError(f"{r.id} cannot initially reach a charger")
         self.orders = self.make_orders()
         self.queue = {}
@@ -106,6 +106,9 @@ class Engine:
             self.log("repaired", r, r.job)
         if self.t not in r.u.failures and r.clock.remaining > 0:
             return
+        self.breakdown(r)
+
+    def breakdown(self, r):
         r.down = self.t + r.clock.repair()
         self.log("failure", r, r.job, f"repair due {r.down}")
         if r.id in self.table.moves:
@@ -123,10 +126,16 @@ class Engine:
                 self.log("requeued", r, r.job)
                 r.job = None
 
+    def need(self, r, cell, job=None, loaded=False, service=None):
+        return self.energy.need(r.p, cell, job, loaded, service)
+
+    def job_cost(self, r, job):
+        return self.distance_to(r, job.pickup)
+
     def reserve(self, r, cell):
         if r.pool and r.goal() is not None:
             return self.charger_cost(r, r.goal(), cell)
-        return self.energy.need(r.p, cell, r.job, r.loaded, r.service)
+        return self.need(r, cell, r.job, r.loaded, r.service)
 
     def request_charge(self, r):
         choices = []
@@ -177,9 +186,9 @@ class Engine:
             for r in idle:
                 row = []
                 for o in group:
-                    need = self.energy.need(r.p, r.cell, o)
+                    need = self.need(r, r.cell, o)
                     ok = o.kg <= r.p.payload_kg and need <= r.wh
-                    row.append(self.distance_to(r, o.pickup) if ok else None)
+                    row.append(self.job_cost(r, o) if ok else None)
                     if not ok and (r.id, o.id) not in self.seen:
                         self.seen.add((r.id, o.id))
                         self.log(
@@ -222,7 +231,7 @@ class Engine:
                 )
                 or any(
                     o.kg <= r.p.payload_kg
-                    and r.wh < self.energy.need(r.p, r.cell, o) <= r.p.capacity_wh
+                    and r.wh < self.need(r, r.cell, o) <= r.p.capacity_wh
                     for o in self.queue.values()
                 )
             ):
@@ -282,6 +291,9 @@ class Engine:
                 return True
         return False
 
+    def at_goal(self, r):
+        return r.cell == r.goal()
+
     def decide(self, r):
         if r.down:
             return "failed"
@@ -294,7 +306,7 @@ class Engine:
                 return "charging"
             return "to_charger" if self.move(r, r.goal()) else "blocked_charger"
         while r.job:
-            if r.cell != r.goal():
+            if not self.at_goal(r):
                 return "moving" if self.move(r, r.goal()) else "blocked"
             state = self.service_at(r)
             if r.service != 0:
@@ -369,10 +381,16 @@ class Engine:
             "robots": [],
             "charging_queue": sum(len(p.queue) for p in self.chargers),
         }
+        self.execute_interval(frame)
+        frame["event_count"] = len(self.events)
+        self.frames.append(frame)
+        self.t += 1
+        return frame
+
+    def execute_interval(self, frame):
         for unit in self.s.robots:
             r = self.bots[unit.id]
             before = r.wh
-            p = r.p
             move = self.table.moves.get(r.id)
             row = {
                 "id": r.id,
@@ -385,37 +403,37 @@ class Engine:
                 "due": move.due if move else None,
                 "began": move.began if move else None,
             }
-            if r.state == "charging":
-                r.wh = charge(p, r.wh)
-                if r.wh >= p.capacity_wh:
-                    self.release(r)
-                    self.events.append(
-                        {
-                            "tick": self.t + 1,
-                            "kind": "charged",
-                            "robot": r.id,
-                            "task": None,
-                            "detail": "",
-                        }
-                    )
-            elif not r.down:
-                if r.job or move:
-                    r.clock.remaining -= 1
-                if move:
-                    self.advance_move(r, move, row)
-                elif r.state in ("loading", "unloading"):
-                    r.service -= 1
-                    r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))
-                    if r.service == 0:
-                        self.complete_service(r, self.t + 1)
-                else:
-                    r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))
+            self.operate(r, move, row)
             row.update(energy=max(0, before - r.wh), after_wh=r.wh, end=r.cell)
             frame["robots"].append(row)
-        frame["event_count"] = len(self.events)
-        self.frames.append(frame)
-        self.t += 1
-        return frame
+
+    def operate(self, r, move, row):
+        p = r.p
+        if r.state == "charging":
+            r.wh = charge(p, r.wh)
+            if r.wh >= p.capacity_wh:
+                self.release(r)
+                self.events.append(
+                    {
+                        "tick": self.t + 1,
+                        "kind": "charged",
+                        "robot": r.id,
+                        "task": None,
+                        "detail": "",
+                    }
+                )
+        elif not r.down:
+            if r.job or move:
+                r.clock.remaining -= 1
+            if move:
+                self.advance_move(r, move, row)
+            elif r.state in ("loading", "unloading"):
+                r.service -= 1
+                r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))
+                if r.service == 0:
+                    self.complete_service(r, self.t + 1)
+            else:
+                r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))
 
     def run(self):
         while self.t < self.s.ticks:

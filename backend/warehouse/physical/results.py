@@ -33,16 +33,22 @@ def run(layout, *, check_clearance=False, diagnostics=False):
         "recovery_pending": len(engine.coordinator.lease),
         "min_envelope_clearance_m": engine.clearance,
     }
+    if hasattr(engine, "execution_s"):
+        counters["motion_s"] = engine.execution_s
+        counters["invalidations"] = sum(
+            e["kind"] == "trajectory_invalidated" for e in engine.events
+        )
     final.update(counters)
     return {
         **({"diagnostics": engine.diagnostics} if diagnostics else {}),
-        "version": "4.0",
+        "version": "5.0" if hasattr(engine, "execution_s") else "4.0",
         "inputs": layout.model_dump(mode="json"),
         "orders": [o.model_dump() for o in engine.orders],
         "frames": engine.frames,
         "events": engine.events,
         "metrics": final,
         "planning_ms": engine.planning_ms,
+        "planning_queries": sum(engine.plans.values()),
         "wall_ms": (perf_counter() - start) * 1000,
     }
 

@@ -1,0 +1,352 @@
+"""Finite-motion adapter to operations, shared dispatch and bounded coordination."""
+
+from math import dist, inf
+from time import perf_counter
+
+from ..operations.resources import drain
+from .budget import Budget, mass, terminal
+from .engine import PhysicalEngine
+from .geometry import changed
+from .lattice import Lattice
+from .motion import State
+from .planning import AnyAngle
+from .timed import TimedTraffic, envelope
+from .traffic import audit
+from .trajectory import leg
+
+
+class KineticEngine(PhysicalEngine):
+    def setup_navigation(self, s):
+        self.planner = AnyAngle(s, limit=400)
+        self.lattice = Lattice(self.planner, s.objective)
+        self.energy = Budget(self, s)
+        self.table = TimedTraffic(self.planner.floor, s)
+        self.now = 0
+        self.disruptions = {}
+        self.execution_s = 0
+        for u in s.robots:
+            for kind, times in [
+                ("failure", u.failure_times_s),
+                ("delay", u.delay_times_s),
+            ]:
+                for t in times:
+                    self.disruptions.setdefault(int(t), set()).add((t, u.id, kind))
+
+    def validate_stations(self):
+        for station in self.s.services + self.s.chargers:
+            for target in station.cells:
+                if not any(
+                    self.distance_to(r, target) < inf for r in self.bots.values()
+                ):
+                    raise ValueError(
+                        f"Station {target} inaccessible under motion constraints"
+                    )
+
+    def query(self, *args):
+        start = perf_counter()
+        path = self.lattice.plan(*args)
+        self.planning_ms += (perf_counter() - start) * 1000
+        self.plans[path.status] += 1
+        return path
+
+    def need(self, r, cell, job=None, loaded=False, service=None):
+        return self.energy.estimate(
+            r.p, cell, self.table.headings[r.id], job, loaded, service
+        )
+
+    def charger_cost(self, r, goal, origin=None):
+        return self.energy.estimate(
+            r.p, origin or r.cell, self.table.headings[r.id], dock=goal
+        )
+
+    def distance_to(self, r, goal):
+        return self.query(
+            r.p, r.cell, goal, self.table.headings[r.id], mass(r), None
+        ).cost(r.p, mass(r), self.s.objective)
+
+    def job_cost(self, r, job):
+        return self.energy.estimate(
+            r.p, r.cell, self.table.headings[r.id], job, objective=self.s.objective
+        )
+
+    def request_charge(self, r):
+        if not any(self.charger_cost(r, b) <= r.wh + 1e-8 for b in self.energy.berths):
+            self.log("stranded", r, r.job)
+            return
+        super().request_charge(r)
+
+    def at_goal(self, r):
+        yaw = terminal(r.job, r.loaded)
+        return r.cell == r.goal() and (
+            yaw is None or not changed(self.table.headings[r.id], yaw)
+        )
+
+    def decide(self, r):
+        if r.id in self.table.moves and self.table.moves[r.id].emergency:
+            return "braking"
+        return super().decide(r)
+
+    def attempt(self, r, template, factor, escape=False):
+        kg = mass(r)
+        m = leg(
+            r.p,
+            r.cell,
+            template.end,
+            self.table.headings[r.id],
+            template.heading,
+            kg,
+            factor,
+            self.t,
+            template.parallel,
+        )
+        if escape and m.duration > 8:
+            return False
+        need = self.energy.estimate(
+            r.p,
+            m.end,
+            m.heading,
+            r.job,
+            r.loaded,
+            r.service,
+            dock=r.goal() if r.pool else None,
+        )
+        if r.wh + 1e-8 < need + m.energy(r.p, kg):
+            self.trace(r, "insufficient_reserve", destination=m.end)
+            return False
+        ok = self.table.commit(r.id, m)
+        self.trace(
+            r,
+            "intent",
+            destination=m.end,
+            accepted=ok,
+            reason=self.table.last_reason,
+            conflicts=self.table.last_conflicts,
+            factor=factor,
+            due=m.due,
+            nominal_due=self.t + template.duration,
+        )
+        if ok:
+            if factor < 1:
+                self.trace(
+                    r, "retimed", nominal_due=self.t + template.duration, due=m.due
+                )
+            self.intents.pop(r.id, None)
+        elif not escape:
+            self.intents[r.id] = self.table.last_conflicts
+        return ok
+
+    def move(self, r, goal):
+        yaw = self.table.headings[r.id]
+        final = terminal(r.job, r.loaded) if r.job else None
+        key = (r.cell, yaw, goal, final, mass(r))
+        cached = self.pending.get(r.id)
+        if cached and cached[0] == key:
+            path, factor = cached[1:]
+        else:
+            self.replans += 1
+            path = self.query(r.p, r.cell, goal, yaw, mass(r), final)
+            factor = 1 - r.speed.random() * r.p.variability
+            self.pending[r.id] = (key, path, factor)
+            self.route_status[r.id] = path.status
+            self.trace(
+                r,
+                "plan",
+                goal=goal,
+                route=[m.end for m in path.legs],
+                outcome=path.status,
+            )
+        if path.legs:
+            first = path.legs[0]
+            self.paths[r.id] = (r.cell, *(m.end for m in path.legs))
+            self.desired[r.id] = first.end
+            if self.attempt(r, first, factor):
+                self.pending.pop(r.id, None)
+                return True
+        self.blocked_steps += 1
+        return False
+
+    def escape(self, other, b, corridor):
+        rid = other.id
+        for edge in self.lattice.edges(
+            other.p, other.cell, b, self.table.headings[rid], mass(other)
+        ):
+            m = edge[0]
+            if corridor.intersects(self.table.shapes[rid].footprint(b, m.heading)):
+                continue
+            if self.attempt(other, m, 1 - other.p.variability, True):
+                self.pending.pop(rid, None)
+                self.paths[rid] = (other.cell, b)
+                other.state = "yielding"
+                return True
+        return False
+
+    def interrupt(self, r, lock=False):
+        for rid in self.table.interrupt(r.id, self.now, lock):
+            self.pending.pop(rid, None)
+            self.paths.pop(rid, None)
+            self.log(
+                "trajectory_invalidated",
+                self.bots[rid],
+                detail=f"trigger {r.id} at {self.now:g}",
+            )
+            self.trace(self.bots[rid], "interrupted", time_s=self.now, trigger=r.id)
+
+    def cancel_move(self, r):
+        self.interrupt(r, r.p.failure_mode == "lock")
+
+    def breakdown(self, r):
+        super().breakdown(r)
+        r.down += self.now - self.t
+        if r.id in self.table.moves:
+            r.down = max(r.down, self.table.moves[r.id].due)
+
+    def failure(self, r):
+        self.now = self.t
+        super().failure(r)
+
+    def disrupt(self, r, kind):
+        if r.down:
+            return
+        first = len(self.events)
+        if kind == "failure":
+            self.breakdown(r)
+        elif r.id in self.table.moves:
+            self.log("speed_delay", r, r.job)
+            self.interrupt(r)
+        for evt in self.events[first:]:
+            evt["tick"] = self.now
+            if evt["kind"] == "failure":
+                evt["detail"] = f"repair due {r.down:g}"
+
+    def audit_interval(self):
+        # Full spatial sweeps can intersect at different times.
+        pass
+
+    def inspect(self, lo, hi):
+        regions = [
+            envelope(self.table.shapes[k], self.table.moves[k], lo, hi)
+            if k in self.table.moves
+            else area
+            for k, area in self.table.regions.items()
+        ]
+        hits, gap = audit(regions)
+        if hits and hi - lo > 0.001:
+            mid = (lo + hi) / 2
+            self.inspect(lo, mid)
+            self.inspect(mid, hi)
+            return
+        self.interval_conflicts += hits
+        if gap is not None:
+            self.interval_clearance = min(
+                gap,
+                self.interval_clearance if self.interval_clearance is not None else inf,
+            )
+            self.clearance = min(
+                gap, self.clearance if self.clearance is not None else inf
+            )
+
+    def sample(self, r):
+        m = self.table.moves.get(r.id)
+        s = m.sample(self.now) if m else State(r.cell, self.table.headings[r.id])
+        stop = s.stop(m.limits) if m and r.p.motion != "ideal" else s
+        r.motion = s
+        r.stop = stop
+        r.progress = (self.now - m.began) / m.duration if m and m.duration else 1
+        return {
+            "t": self.now,
+            "xy": s.xy,
+            "yaw": s.yaw,
+            "v": s.speed,
+            "a": s.acceleration,
+            "omega": s.omega,
+            "alpha": s.alpha,
+            "direction": s.direction,
+            "stop": stop.xy,
+            "stop_yaw": stop.yaw,
+            "braking": bool(m and m.emergency),
+            "down": bool(r.down),
+            "progress": r.progress,
+        }
+
+    def execute_interval(self, frame):
+        rows = {}
+        active = set(self.table.moves)
+        events = sorted(self.disruptions.get(self.t, ()))
+        for time, rid, kind in events:
+            if time == self.t:
+                self.disrupt(self.bots[rid], kind)
+        for unit in self.s.robots:
+            r = self.bots[unit.id]
+            m = self.table.moves.get(r.id)
+            row = {
+                "id": r.id,
+                "cell": r.cell,
+                "state": r.state,
+                "task": r.job.id if r.job else None,
+                "loaded": r.loaded,
+                "wh": r.wh,
+                "move": m.end if m else None,
+                "due": m.due if m else None,
+                "began": m.began if m else None,
+                "samples": [self.sample(r)],
+                "distance_m": 0,
+                "motion_s": 0,
+                "plan": [],
+            }
+            if m:
+                if not r.down:
+                    r.clock.remaining -= 1
+                for t in sorted(
+                    {
+                        m.began,
+                        m.began + m.turn.duration,
+                        m.began + m.offset + m.linear.up,
+                        m.began + m.offset + m.linear.up + m.linear.cruise,
+                        m.due,
+                    }
+                ):
+                    pose = m.sample(t)
+                    row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
+            rows[r.id] = row
+            frame["robots"].append(row)
+        n = self.s.substeps
+        times = {self.t + i / n for i in range(1, n + 1)} | {
+            t for t, _, _ in events if t > self.t
+        }
+        for end in sorted(times):
+            if self.check_clearance:
+                self.inspect(self.now, end)
+            for rid, m in list(self.table.moves.items()):
+                r = self.bots[rid]
+                row = rows[rid]
+                elapsed = min(end, m.due) - self.now
+                self.execution_s += elapsed
+                row["motion_s"] += elapsed
+                cost = m.energy(r.p, mass(r), end - m.began) - m.energy(
+                    r.p, mass(r), self.now - m.began
+                )
+                r.wh = max(0, r.wh - cost)
+                before = r.cell
+                r.cell = self.table.advance(rid, end)
+                row["distance_m"] += dist(before, r.cell)
+            self.now = end
+            for time, rid, kind in events:
+                if time == end:
+                    self.disrupt(self.bots[rid], kind)
+            for rid, row in rows.items():
+                if rid in active or any(rid == key for _, key, _ in events):
+                    row["samples"].append(self.sample(self.bots[rid]))
+        for rid, row in rows.items():
+            r = self.bots[rid]
+            if rid in active and not r.down and row["motion_s"] < 1:
+                r.wh = (
+                    drain(r.p, r.wh, False, self.reserve(r, r.cell))
+                    if row["motion_s"] == 0
+                    else max(
+                        min(r.wh, self.reserve(r, r.cell)),
+                        r.wh - (1 - row["motion_s"]) * r.p.idle_wh_s,
+                    )
+                )
+            if rid not in active and not r.down:
+                self.operate(r, None, row)
+            row.update(energy=max(0, row["wh"] - r.wh), after_wh=r.wh, end=r.cell)
