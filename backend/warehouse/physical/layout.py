@@ -13,6 +13,7 @@ from ..operations.model import (
     Order,
     Positive,
     Profile,
+    Rate,
     Scenario,
     Spec,
     Station,
@@ -24,6 +25,22 @@ Point = tuple[float, float]
 
 
 class PhysicalProfile(Profile):
+    motion: Literal["ideal", "omni", "differential"] = "ideal"
+    reverse_m_s: Positive = 0.65
+    accel_m_s2: Positive = 0.8
+    brake_m_s2: Positive = 1.0
+    yaw_rad_s: Positive = 1.6
+    yaw_accel_rad_s2: Positive = 2
+    track_m: Positive = 0.5
+    min_radius_m: Literal[0] = 0
+    loaded_factor: float = Field(default=0.8, gt=0, le=1)
+    failure_mode: Literal["brake", "lock"] = "brake"
+    emergency_factor: float = Field(default=1, ge=1, le=10)
+    translation_wh_m: Rate = 0.35
+    accel_wh_v2: Rate = 0.06
+    brake_wh_v2: Rate = 0.02
+    rotation_wh_rad: Rate = 0.06
+    payload_penalty: Rate = 0.3
     footprint: Literal["circle", "rectangle"] = "rectangle"
     clearance: float = Field(default=0.05, ge=0, le=10)
 
@@ -31,10 +48,14 @@ class PhysicalProfile(Profile):
 class RobotSpec(Unit):
     cell: Point
     heading: float = 0
+    failure_times_s: list[Rate] = Field(default_factory=list, max_length=100)
+    delay_times_s: list[Rate] = Field(default_factory=list, max_length=100)
     profile: PhysicalProfile = Field(default_factory=PhysicalProfile)
 
 
 class Job(Order):
+    pickup_heading: float | None = None
+    delivery_heading: float | None = None
     pickup: Point
     delivery: Point
 
@@ -111,7 +132,10 @@ class Aisle(Spec):
 
 
 class Layout(Scenario):
-    version: Literal[4] = 4
+    version: Literal[4, 5] = 4
+    substeps: int = Field(default=5, ge=1, le=50)
+    reservation: Literal["timed", "whole"] = "timed"
+    objective: Literal["time", "energy"] = "time"
     width: float = Field(default=20, gt=0, le=500)
     height: float = Field(default=20, gt=0, le=500)
     resolution: float = Field(default=0.6, ge=0.1, le=10)
