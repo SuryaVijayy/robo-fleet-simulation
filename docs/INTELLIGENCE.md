@@ -1,0 +1,14 @@
+# Phase 6 policy design before implementation
+
+All policies use the existing single writer, finite motion profiles, static floor, swept admission, braking constraints and audit. Retain historical defaults. Each row identifies the decision, objective, constraints, algorithm, alternative and validation risk.
+
+| Gate and problem | Decision and score | Constraints, alternative and test |
+| --- | --- | --- |
+| 6.1 Empty reserved stations | Rank approach requests by predicted travel less waiting credit. Compare fixed, ETA and progress leases with cooldown. | Preserve exact berth, capacity, active service and physical exit reservations. Permanent grants can starve a queue. Test blocked expiry and slow progress. Aging cannot guarantee service through an obstruction. |
+| 6.2 Idle interference | Activate a bounded number from outstanding demand. Rank candidate bays by demand proximity, occupied approaches and travel. | Use feasible direct primitives and charger reserve. A full parking assignment costs more per tick. Check parked occupancy and wake-up. Bays can be unreachable. |
+| 6.3 Repeated congestion | Compare cached connectors with bounded lateral detours using length, time, energy, current sweeps, queues and decayed historical blockage. | Require feasible headings, rescore only at decision points and commit a bypass. Exhaustive space-time search is more expensive. Test a blocked straight segment. Local predictions can be stale. |
+| 6.4 Assignment | Binary robot–order pairs, maximum cardinality then minimum weighted estimated cost across queued priorities. | One eligible edge per robot and job. Reuse integral min-cost flow instead of a general MIP. Bound work and elapsed time, test feasible greedy fallback. Exact only for the cost matrix. |
+| 6.5 Charging | Choose charger by travel plus predicted backlog. Stagger discretionary requests against minimum availability and released demand. | Emergency charging overrides availability. Never transfer cargo. Test low energy, simultaneous requests and requeue. Future orders and repairs remain uncertain. |
+| 6.6 Coordination | Compare existing aged priority with loaded/deadline priority and rotating priority for contention. | Preserve recovery commitments and all validation. Continuous heterogeneous motion makes discrete CBS and velocity corrections poor direct fits. Test deterministic ordering. Priority may move delays elsewhere. |
+| 6.7 Objectives | Normalize nonnegative weights for completion, latency, tail risk, deadlines, energy, congestion, availability and fairness. | Soft proxies cannot override feasibility. Test scaling and zero weights. Tail risk is a surrogate for P95. |
+| 6.8–10 Evidence | Expose decisions in physical operations, replay and compare matched streams against 96cbb6c. | Verify build, deterministic tests, censored completion, confidence intervals and safety audit. Short density tests cannot prove capacity. |

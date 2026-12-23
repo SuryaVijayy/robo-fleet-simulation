@@ -1,3 +1,18 @@
+# Phase 6 | Advanced fleet intelligence
+
+Control 96cbb6c. [Decisions, trade-offs, risks and validation gates](docs/INTELLIGENCE.md). Implement and test separately in dependency order.
+
+1. 6.1 Access leases over resource pools, independent of physical reservations.
+2. 6.2 Parking and activation over access and checked connectors.
+3. 6.3 Route scoring over lattice, traffic and station state.
+4. 6.4 Assignment over scoring, energy and existing flow solver.
+5. 6.5 Charging over resource grants and task ownership.
+6. 6.6 Coordination over leases and priority ordering.
+7. 6.7 Objective configuration over policy estimates.
+8. 6.8 UI and diagnostic exports over physical results.
+9. 6.9 Matched independent experiments over archived and current engines.
+10. 6.10 Release validation and engineering report.
+
 # Operational capacity and congestion validation before Phase 6
 
 **C1–C4 validated.** See the [490-run report](benchmarks/capacity/README.md) and [operational guide](docs/CAPACITY.md). A supplementary safety gate rejected floating-point contact found by longer runs. Sparse 100-robot regressions and zero-delivery dense runs remain unresolved. No Phase 6 changes.
