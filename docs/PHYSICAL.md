@@ -30,6 +30,10 @@ For V sampled positions and H possible approach headings, the fallback search ha
 
 Acceleration, braking, turning time, rolling resistance, slip and nonholonomic constraints are deferred. The local engine and benchmarks need no server. Shapely is the added geometry dependency and its native GEOS kernels handle polygon validity, robust predicates and spatial indexing. The browser runs entirely against the local API during development.
 
+## Coordination reliability follow-up
+
+The [coordination report](../benchmarks/coordination/README.md) documents the post-Phase-4 dependency graph, yielding, retained routes and opt-in diagnostics. It contains matched results for the original physical benchmark and longer stochastic runs.
+
 ## Run and reproduce
 
 Install updated backend dependencies with `python -m pip install -e '.[test]'` from backend. The [sample physical layout](../benchmarks/physical_example.json) loads in the editor and from the CLI. From backend with the virtual environment active:

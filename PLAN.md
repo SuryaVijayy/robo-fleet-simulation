@@ -1,3 +1,7 @@
+# Phase 4 coordination reliability
+
+The pre-Phase-5 control milestone adds [progress-based recovery, reservation diagnostics and matched benchmarking](benchmarks/coordination/README.md). The physical motion model remains holonomic.
+
 # Phase 4 | Physical geometry and continuous-space navigation
 
 **Implemented.** See [physical architecture](docs/PHYSICAL.md) and [benchmark and validation results](benchmarks/PHYSICAL.md).

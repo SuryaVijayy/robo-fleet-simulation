@@ -155,8 +155,8 @@ def trial(mode, n, resolution):
     }
 
 
-def aisle(width, body, count):
-    s = Layout.model_validate(
+def aisle_setup(width, body, count):
+    return Layout.model_validate(
         {
             "width": 12,
             "height": 8,
@@ -191,7 +191,10 @@ def aisle(width, body, count):
             ],
         }
     )
-    data = run(s, check_clearance=True)
+
+
+def aisle(width, body, count):
+    data = run(aisle_setup(width, body, count), check_clearance=True)
     return {
         "aisle_width_m": width,
         "diameter_m": body,

@@ -30,6 +30,8 @@ Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://1
 
 Open the [physical layout editor](http://127.0.0.1:5173/?mode=physical) to draw or import layouts, check robot clearance and replay meter-based motion. See the [geometry model and headless workflow](docs/PHYSICAL.md), [engineering decisions](docs/DECISIONS.md) and [grid comparison and sensitivity results](benchmarks/PHYSICAL.md).
 
+The [coordination reliability report](benchmarks/coordination/README.md) contains the reconstructed blocking case, diagnostics, matched reruns and remaining scaling limits.
+
 ## Phase 3 stochastic operations
 
 Open [Operations](http://127.0.0.1:5173/?mode=operations) for heterogeneous robots, seeded arrivals, charging, downtime and replicated experiments. Select a robot to edit its model, speed, payload, battery and reliability settings. Use Configure for demand and policies or Batch to compare replications. Physical size is stored as metadata only.
