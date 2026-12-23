@@ -161,6 +161,9 @@ class Engine:
     def planning_order(self):
         return sorted(self.bots.values(), key=lambda r: (-r.wait, r.id))
 
+    def optimize(self, idle, jobs):
+        return None
+
     def dispatch(self):
         jobs = sorted(self.queue.values(), key=lambda o: (-o.priority, o.release, o.id))
         idle = []
@@ -177,7 +180,12 @@ class Engine:
                 self.request_charge(r)
             else:
                 idle.append(r)
-        pairs = []
+        pairs = self.optimize(idle, jobs)
+        if pairs is not None:
+            jobs = []
+            idle = [r for r in idle if all(r != bot for bot, _ in pairs)]
+        else:
+            pairs = []
         for priority in sorted({j.priority for j in jobs}, reverse=True):
             if not idle:
                 break

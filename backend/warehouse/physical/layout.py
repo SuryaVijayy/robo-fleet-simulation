@@ -54,6 +54,7 @@ class RobotSpec(Unit):
 
 
 class Job(Order):
+    deadline: Rate | None = None
     pickup_heading: float | None = None
     delivery_heading: float | None = None
     pickup: Point
@@ -143,6 +144,9 @@ class AccessPolicy(Spec):
 
 
 class Strategy(Spec):
+    optimize: bool = False
+    solver_ms: Rate = 100
+    batch_limit: int = Field(default=40, ge=1, le=200)
     routing: Literal[
         "legacy", "distance", "time", "traffic", "reservation", "energy"
     ] = "legacy"

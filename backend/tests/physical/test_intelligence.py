@@ -42,3 +42,17 @@ def test_reservation_detour():
     e.step()
     assert e.table.moves["A"].end != (8, 2)
     assert any(d["event"] == "route_score" and d["selected"] for d in e.diagnostics)
+
+
+def test_solver_fallback_and_battery():
+    for limit in (0, 100):
+        s = trip(strategy={"optimize": True, "solver_ms": limit})
+        e = Engine(s)
+        e.step()
+        assert any(
+            x["kind"] == ("assignment_exact" if limit else "assignment_fallback")
+            for x in e.events
+        )
+        e = Engine(s)
+        e.bots["A"].wh = 0.001
+        assert e.optimize(list(e.bots.values()), e.orders) == []

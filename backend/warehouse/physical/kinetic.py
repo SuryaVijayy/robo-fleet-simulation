@@ -1,9 +1,11 @@
 """Finite-motion adapter to operations, shared dispatch and bounded coordination."""
 
+from collections import Counter
 from math import dist, inf
 from time import perf_counter
 
 from .access import Access
+from .allocation import allocate
 from .budget import Budget, mass, terminal
 from .capacity import capture
 from .engine import PhysicalEngine
@@ -31,6 +33,8 @@ class KineticEngine(PhysicalEngine):
         )
         self.energy = Budget(self, s)
         self.table = TimedTraffic(self.planner.floor, s)
+        self.work = Counter()
+        self.solver_ms = 0.0
         self.heat = {}
         self.access = Access(s)
         self.now = 0
@@ -98,6 +102,10 @@ class KineticEngine(PhysicalEngine):
             yaw is None or not changed(self.table.headings[r.id], yaw)
         )
 
+    def optimize(self, idle, jobs):
+        if self.s.strategy.optimize and idle and jobs:
+            return allocate(self, idle, jobs)
+
     def dispatch_available(self, r):
         return super().dispatch_available(r) and r.id in self.active
 
@@ -142,6 +150,7 @@ class KineticEngine(PhysicalEngine):
         super().release(r)
 
     def complete_service(self, r, at):
+        self.work[r.id] += int(r.loaded)
         self.access.release(r.id)
         super().complete_service(r, at)
 

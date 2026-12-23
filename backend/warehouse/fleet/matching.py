@@ -2,9 +2,10 @@
 
 from heapq import heappop, heappush
 from math import inf
+from time import perf_counter
 
 
-def match(costs):
+def match(costs, deadline=None):
     """Return row-column pairs. None is forbidden. Costs are nonnegative."""
     if not costs:
         return []
@@ -25,6 +26,8 @@ def match(costs):
         distance[source] = 0
         heap = [(0, source)]
         while heap:
+            if deadline is not None and perf_counter() >= deadline:
+                raise TimeoutError
             d, u = heappop(heap)
             if d != distance[u]:
                 continue
