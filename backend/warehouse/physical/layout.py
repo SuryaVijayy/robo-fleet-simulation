@@ -1,0 +1,143 @@
+"""Physical inputs in meters. x points right, y points down, angles are radians."""
+from math import hypot
+from typing import Literal
+
+from pydantic import Field, model_validator
+from shapely.geometry import Point as GeoPoint, Polygon, box
+
+from ..operations.model import Demand, Name, Order, Positive, Profile, Scenario, Spec, Station, Unit, Window
+
+Point = tuple[float, float]
+
+
+class PhysicalProfile(Profile):
+    footprint: Literal["circle", "rectangle"] = "rectangle"
+    clearance: float = Field(default=.05, ge=0, le=10)
+
+
+class RobotSpec(Unit):
+    cell: Point
+    heading: float = 0
+    profile: PhysicalProfile = Field(default_factory=PhysicalProfile)
+
+
+class Job(Order):
+    pickup: Point
+    delivery: Point
+
+
+class Berths(Station):
+    cells: list[Point] = Field(min_length=1, max_length=100)
+
+
+class PhysicalDemand(Demand):
+    pickups: list[Point] = Field(default_factory=list, max_length=100)
+    deliveries: list[Point] = Field(default_factory=list, max_length=100)
+
+
+class Structure(Spec):
+    id: Name
+    kind: Literal["wall", "shelf", "obstacle", "workstation", "charger"] = "shelf"
+    rectangle: tuple[float,float,float,float] | None = None
+    vertices: list[Point] | None = Field(default=None, min_length=3, max_length=256)
+
+    def polygon(self):
+        if (self.rectangle is None) == (self.vertices is None):
+            raise ValueError(f"{self.id}: provide one rectangle or polygon")
+        if self.rectangle is not None:
+            x,y,w,h = self.rectangle
+            if min(w,h) <= 0:
+                raise ValueError(f"{self.id}: dimensions must be positive")
+            surface = box(x,y,x+w,y+h)
+        else:
+            surface = Polygon(self.vertices)
+        if not surface.is_valid or surface.area <= 0:
+            raise ValueError(f"{self.id}: invalid polygon")
+        return surface
+
+
+class Zone(Spec):
+    vertices: list[Point] = Field(min_length=3,max_length=256)
+    direction: Point | None = None
+    allowed_models: list[str] | None = None
+
+    def polygon(self):
+        shape = Polygon(self.vertices)
+        if not shape.is_valid or shape.area <= 0:
+            raise ValueError("Invalid zone polygon")
+        if self.direction is not None and hypot(*self.direction) == 0:
+            raise ValueError("One-way direction must be nonzero")
+        return shape
+
+
+class Closure(Window):
+    vertices: list[Point] = Field(min_length=3,max_length=256)
+
+    def polygon(self):
+        return Zone(vertices=self.vertices).polygon()
+
+
+class Aisle(Spec):
+    start: Point
+    end: Point
+    width: Positive
+
+    def polygon(self):
+        x,y = self.start
+        u,v = self.end
+        length = hypot(u-x,v-y)
+        if not length:
+            raise ValueError("Aisle endpoints must differ")
+        dx,dy = -(v-y)*self.width/(2*length),(u-x)*self.width/(2*length)
+        return Polygon([(x+dx,y+dy),(u+dx,v+dy),(u-dx,v-dy),(x-dx,y-dy)])
+
+
+class Layout(Scenario):
+    version: Literal[4] = 4
+    width: float = Field(default=20, gt=0, le=500)
+    height: float = Field(default=20, gt=0, le=500)
+    resolution: float = Field(default=.6, ge=.1, le=10)
+    obstacles: list[Structure] = Field(default_factory=list,max_length=500)
+    robots: list[RobotSpec] = Field(min_length=1,max_length=100)
+    chargers: list[Berths] = Field(min_length=1,max_length=100)
+    services: list[Berths] = Field(default_factory=list,max_length=100)
+    demand: PhysicalDemand = Field(default_factory=PhysicalDemand)
+    orders: list[Job] | None = Field(default=None,max_length=1000)
+    zones: list[Zone] = Field(default_factory=list,max_length=100)
+    aisles: list[Aisle] = Field(default_factory=list,max_length=100)
+    closures: list[Closure] = Field(default_factory=list,max_length=100)
+    one_way: tuple[()] = ()
+    cell_m: Literal[1] = 1
+
+    @model_validator(mode="after")
+    def check(self):
+        boundary = box(0,0,self.width,self.height)
+        if self.width/self.resolution*self.height/self.resolution > 250000:
+            raise ValueError("Increase navigation resolution for this floor")
+        collections = ([r.id for r in self.robots], [r.cell for r in self.robots],
+                       [o.id for o in self.orders or []], [o.id for o in self.obstacles])
+        if any(len(items)!=len(set(items)) for items in collections):
+            raise ValueError("Robot, start, job and structure identifiers must be unique")
+        obstacles = []
+        for item in self.obstacles:
+            shape = item.polygon()
+            if not boundary.covers(shape) or any(shape.intersection(other).area>0 for other in obstacles):
+                raise ValueError(f"{item.id}: structure overlaps another or exceeds the floor")
+            obstacles.append(shape)
+        for item in [*self.zones,*self.aisles,*self.closures]:
+            if not boundary.covers(item.polygon()):
+                raise ValueError("Zone, closure or aisle extends beyond the floor")
+        points = [r.cell for r in self.robots]+self.demand.pickups+self.demand.deliveries
+        for group in (self.chargers,self.services):
+            berths = [p for station in group for p in station.cells]
+            if len(set(berths))!=len(berths) or any(st.capacity>len(st.cells) for st in group):
+                raise ValueError("Each capacity slot requires a distinct berth")
+            points.extend(berths)
+        for order in self.orders or []:
+            points.extend((order.pickup,order.delivery))
+        if any(lo>hi for lo,hi in (self.demand.load,self.demand.unload)):
+            raise ValueError("Invalid service duration range")
+        for p in map(GeoPoint,points):
+            if not boundary.contains(p) or any(o.covers(p) for o in obstacles):
+                raise ValueError("Spawn, order or station lies outside free floor")
+        return self
