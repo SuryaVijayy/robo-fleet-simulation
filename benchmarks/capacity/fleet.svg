@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="444" viewBox="0 0 1160 444">
+<rect width="1160" height="444" fill="#f7f9fc" rx="14"/>
+<g font-family="Helvetica,Arial,sans-serif" fill="#162d43" font-size="14">
+<text x="30" y="37" font-size="23" font-weight="bold">Fleet size and throughput</text>
+<text x="30" y="62" fill="#536379">75-second stress tests · Run means and 95% intervals</text>
+<rect x="670" y="28" width="18" height="4" fill="#57667d"/>
+<text x="694" y="35" >Phase 5</text>
+<rect x="811" y="28" width="18" height="4" fill="#00766d"/>
+<text x="835" y="35" >Scheduled + clear</text>
+<text x="52" y="110" font-size="17" font-weight="bold">Sparse floor · deliveries per hour</text>
+<text x="69" y="366" text-anchor="end" fill="#5b6a7e">0</text>
+<path d="M80 361.0h466" stroke="#d7dfe9"/>
+<text x="69" y="322.4" text-anchor="end" fill="#5b6a7e">40</text>
+<path d="M80 317.4h466" stroke="#d7dfe9"/>
+<text x="69" y="278.8" text-anchor="end" fill="#5b6a7e">80</text>
+<path d="M80 273.8h466" stroke="#d7dfe9"/>
+<text x="69" y="235.2" text-anchor="end" fill="#5b6a7e">120</text>
+<path d="M80 230.2h466" stroke="#d7dfe9"/>
+<text x="69" y="191.6" text-anchor="end" fill="#5b6a7e">160</text>
+<path d="M80 186.6h466" stroke="#d7dfe9"/>
+<text x="69" y="148" text-anchor="end" fill="#5b6a7e">200</text>
+<path d="M80 143.0h466" stroke="#d7dfe9"/>
+<text x="80" y="384" text-anchor="middle">6</text>
+<text x="129.574" y="384" text-anchor="middle">16</text>
+<text x="208.894" y="384" text-anchor="middle">32</text>
+<text x="367.532" y="384" text-anchor="middle">64</text>
+<text x="546" y="384" text-anchor="middle">100</text>
+<text x="313" y="418" text-anchor="middle" fill="#536379">Robots</text>
+<polyline stroke="#57667d" stroke-width="2.7" points="80.00,198.81 129.57,251.13 208.89,240.66 367.53,266.82 546.00,272.06" fill="none"/>
+<path d="M80.0 226.422496V171.193504m-4 0h8M76.0 226.422496h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="80.0" cy="198.808" r="4" fill="#57667d"><title>baseline, 6 · 148.80</title></circle>
+<path d="M129.5744680851064 278.742496V223.51350399999998m-4 0h8M125.57446808510639 278.742496h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="129.5744680851064" cy="251.12800000000001" r="4" fill="#57667d"><title>baseline, 16 · 100.80</title></circle>
+<path d="M208.89361702127658 265.92386409172747V215.4041359082725m-4 0h8M204.89361702127658 265.92386409172747h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="208.89361702127658" cy="240.664" r="4" fill="#57667d"><title>baseline, 32 · 110.40</title></circle>
+<path d="M367.531914893617 290.493568V243.15443199999999m-4 0h8M363.531914893617 290.493568h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="367.531914893617" cy="266.824" r="4" fill="#57667d"><title>baseline, 64 · 86.40</title></circle>
+<path d="M546.0 297.3158640917275V246.7961359082725m-4 0h8M542.0 297.3158640917275h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="546.0" cy="272.056" r="4" fill="#57667d"><title>baseline, 100 · 81.60</title></circle>
+<polyline stroke="#00766d" stroke-width="2.7" points="80.00,204.04 129.57,251.13 208.89,256.36 367.53,282.52 546.00,334.84" fill="none"/>
+<path d="M80.0 204.04V204.04m-4 0h8M76.0 204.04h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="80.0" cy="204.04" r="4" fill="#00766d"><title>combined, 6 · 144.00</title></circle>
+<path d="M129.5744680851064 288.3443763193218V213.91162368067822m-4 0h8M125.57446808510639 288.3443763193218h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="129.5744680851064" cy="251.12800000000001" r="4" fill="#00766d"><title>combined, 16 · 100.80</title></circle>
+<path d="M208.89361702127658 291.64450869736913V221.07549130263087m-4 0h8M204.89361702127658 291.64450869736913h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="208.89361702127658" cy="256.36" r="4" fill="#00766d"><title>combined, 32 · 96.00</title></circle>
+<path d="M367.531914893617 302.24464V262.79536m-4 0h8M363.531914893617 302.24464h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="367.531914893617" cy="282.52" r="4" fill="#00766d"><title>combined, 64 · 72.00</title></circle>
+<path d="M546.0 361.0V308.37661847697314m-4 0h8M542.0 361.0h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="546.0" cy="334.84" r="4" fill="#00766d"><title>combined, 100 · 24.00</title></circle>
+<text x="622" y="110" font-size="17" font-weight="bold">Dense floor · deliveries per hour</text>
+<text x="639" y="366" text-anchor="end" fill="#5b6a7e">0</text>
+<path d="M650 361.0h466" stroke="#d7dfe9"/>
+<text x="639" y="322.4" text-anchor="end" fill="#5b6a7e">40</text>
+<path d="M650 317.4h466" stroke="#d7dfe9"/>
+<text x="639" y="278.8" text-anchor="end" fill="#5b6a7e">80</text>
+<path d="M650 273.8h466" stroke="#d7dfe9"/>
+<text x="639" y="235.2" text-anchor="end" fill="#5b6a7e">120</text>
+<path d="M650 230.2h466" stroke="#d7dfe9"/>
+<text x="639" y="191.6" text-anchor="end" fill="#5b6a7e">160</text>
+<path d="M650 186.6h466" stroke="#d7dfe9"/>
+<text x="639" y="148" text-anchor="end" fill="#5b6a7e">200</text>
+<path d="M650 143.0h466" stroke="#d7dfe9"/>
+<text x="650" y="384" text-anchor="middle">6</text>
+<text x="699.574" y="384" text-anchor="middle">16</text>
+<text x="778.894" y="384" text-anchor="middle">32</text>
+<text x="937.532" y="384" text-anchor="middle">64</text>
+<text x="1116" y="384" text-anchor="middle">100</text>
+<text x="883" y="418" text-anchor="middle" fill="#536379">Robots</text>
+<polyline stroke="#57667d" stroke-width="2.7" points="650.00,204.04 699.57,251.13 778.89,345.30 937.53,361.00 1116.00,361.00" fill="none"/>
+<path d="M650.0 221.68225434868458V186.3977456513154m-4 0h8M646.0 221.68225434868458h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="650.0" cy="204.04" r="4" fill="#57667d"><title>baseline, 6 · 144.00</title></circle>
+<path d="M699.5744680851063 283.89703306229364V218.35896693770633m-4 0h8M695.5744680851063 283.89703306229364h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="699.5744680851063" cy="251.12800000000001" r="4" fill="#57667d"><title>baseline, 16 · 100.80</title></circle>
+<path d="M778.8936170212766 361.0V327.22606882884924m-4 0h8M774.8936170212766 361.0h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="778.8936170212766" cy="345.304" r="4" fill="#57667d"><title>baseline, 32 · 14.40</title></circle>
+<path d="M937.531914893617 361.0V361.0m-4 0h8M933.531914893617 361.0h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="937.531914893617" cy="361.0" r="4" fill="#57667d"><title>baseline, 64 · 0.00</title></circle>
+<path d="M1116.0 361.0V361.0m-4 0h8M1112.0 361.0h8" stroke="#57667d" opacity=".6" stroke-width="1.6"/>
+<circle cx="1116.0" cy="361.0" r="4" fill="#57667d"><title>baseline, 100 · 0.00</title></circle>
+<polyline stroke="#00766d" stroke-width="2.7" points="650.00,245.90 699.57,303.45 778.89,329.61 937.53,361.00 1116.00,361.00" fill="none"/>
+<path d="M650.0 261.675712V230.116288m-4 0h8M646.0 261.675712h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="650.0" cy="245.89600000000002" r="4" fill="#00766d"><title>combined, 6 · 105.60</title></circle>
+<path d="M699.5744680851063 315.282784V291.613216m-4 0h8M695.5744680851063 315.282784h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="699.5744680851063" cy="303.448" r="4" fill="#00766d"><title>combined, 16 · 52.80</title></circle>
+<path d="M778.8936170212766 348.9341213440363V310.2818786559637m-4 0h8M774.8936170212766 348.9341213440363h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="778.8936170212766" cy="329.608" r="4" fill="#00766d"><title>combined, 32 · 28.80</title></circle>
+<path d="M937.531914893617 361.0V361.0m-4 0h8M933.531914893617 361.0h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="937.531914893617" cy="361.0" r="4" fill="#00766d"><title>combined, 64 · 0.00</title></circle>
+<path d="M1116.0 361.0V361.0m-4 0h8M1112.0 361.0h8" stroke="#00766d" opacity=".6" stroke-width="1.6"/>
+<circle cx="1116.0" cy="361.0" r="4" fill="#00766d"><title>combined, 100 · 0.00</title></circle>
+</g></svg>

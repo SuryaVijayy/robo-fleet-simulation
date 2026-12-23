@@ -38,3 +38,10 @@ See [model assumptions and formulas](OPERATIONS.md) and [observations](../benchm
 | Backend sample replay and charts | The trace supports standalone analysis. Finer sampling increases memory, serialization cost and rendering work. |
 
 See [equations and limitations](KINEMATICS.md) and the [controlled study](../benchmarks/kinematics/README.md).
+
+# Operational validation before Phase 6
+
+* Retain exact job locations and the original access policy by default. Scheduled admission limits concurrent approaches but can leave servers empty while robots travel.
+* Reject dynamic padded-envelope gaps at or below 10⁻⁸ m. Long-run tests exposed numerical contact during a 0.75 m retreat. The guard-only experiment isolates its operational effect from admission changes.
+* Reuse immutable polygons and static route budget estimates. All grants and trajectory intersections are checked against current state. The serial comparison checks event and motion parity on a fixed fixture.
+* Count releases and departures separately and censor uncleared drains. Compare policies on matched order streams and report the number of independent seeds. See the [report](../benchmarks/capacity/README.md) for scaling regressions.

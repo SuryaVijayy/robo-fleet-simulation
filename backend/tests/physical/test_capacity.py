@@ -239,3 +239,34 @@ def test_station_and_time_series_export():
     assert "access_delay_s" in files["stations"]
     assert len(files["series"].splitlines()) == 46
     assert "backlog" in files["series"]
+
+
+def test_trial_stream_reused_and_stops_before_drain():
+    from capacity_benchmark import warehouse
+
+    a, warm, stop = warehouse(6, 42)
+    b, _, _ = warehouse(6, 42, capacity=2)
+    assert a["orders"] == b["orders"]
+    assert a["orders"] != warehouse(6, 101)[0]["orders"]
+    assert (
+        warm > 0
+        and 0 < max(j.get("release", 0) for j in a["orders"]) < stop < a["ticks"]
+    )
+
+
+def test_paired_report_uses_same_seed_and_excludes_undefined():
+    from capacity_report import METRICS, summarize
+
+    fixture = {
+        ("demand", "6", policy): {k: dict.fromkeys(METRICS, n) for k, n in values}
+        for policy, values in [
+            ("guarded", [("a", 2), ("b", 4), ("c", None)]),
+            ("combined", [("b", 9), ("a", 5), ("c", 10)]),
+        ]
+    }
+    result = next(row for row in summarize(fixture) if row["minus"] == "6 guarded")
+    assert (
+        result["mean"] == 4
+        and result["n"] == 2
+        and result["low95"] < 4 < result["high95"]
+    )

@@ -1,5 +1,7 @@
 # Operational capacity and congestion validation before Phase 6
 
+**C1–C4 validated.** See the [490-run report](benchmarks/capacity/README.md) and [operational guide](docs/CAPACITY.md). A supplementary safety gate rejected floating-point contact found by longer runs. Sparse 100-robot regressions and zero-delivery dense runs remain unresolved. No Phase 6 changes.
+
 Preserve b6d7a17 as the historical control. No changes to drive physics, stopping bounds or collision tolerances. Retain the legacy access policy by default. Validate and commit each gate independently.
 
 1. **C1 — Diagnosis and measurement.** Reproduce the original 0.85 m and 2.4 m aisles. Measure arrivals, actual service, capacity utilization, station access and mutually exclusive delay categories. Define warm-up, observation and censored drain statistics. Check job conservation and boundary conventions on hand-computed traces.

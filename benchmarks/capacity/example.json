@@ -1,0 +1,1102 @@
+{
+  "width": 16.0,
+  "height": 16.0,
+  "ticks": 900,
+  "seed": 7,
+  "robots": [
+    {
+      "id": "R000",
+      "cell": [
+        2.0,
+        3.0
+      ],
+      "profile": {
+        "width_m": 0.55,
+        "length_m": 0.75,
+        "speed_m_s": 1.3,
+        "variability": 0.08,
+        "capacity_wh": 1000.0,
+        "mtbf_s": 0.0,
+        "motion": "differential"
+      }
+    },
+    {
+      "id": "R001",
+      "cell": [
+        2.0,
+        6.0
+      ],
+      "profile": {
+        "width_m": 0.55,
+        "length_m": 0.75,
+        "speed_m_s": 1.3,
+        "variability": 0.08,
+        "capacity_wh": 1000.0,
+        "mtbf_s": 0.0,
+        "motion": "differential"
+      }
+    },
+    {
+      "id": "R002",
+      "cell": [
+        2.0,
+        9.0
+      ],
+      "profile": {
+        "width_m": 0.55,
+        "length_m": 0.75,
+        "speed_m_s": 1.3,
+        "variability": 0.08,
+        "capacity_wh": 1000.0,
+        "mtbf_s": 0.0,
+        "motion": "differential"
+      }
+    }
+  ],
+  "chargers": [
+    {
+      "cells": [
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  ],
+  "services": [
+    {
+      "cells": [
+        [
+          4.0,
+          3.0
+        ],
+        [
+          4.0,
+          9.0
+        ]
+      ]
+    },
+    {
+      "cells": [
+        [
+          11.0,
+          3.0
+        ],
+        [
+          11.0,
+          9.0
+        ]
+      ]
+    }
+  ],
+  "demand": {
+    "per_minute": 6.0,
+    "pickups": [
+      [
+        4.0,
+        3.0
+      ],
+      [
+        4.0,
+        9.0
+      ]
+    ],
+    "deliveries": [
+      [
+        11.0,
+        3.0
+      ],
+      [
+        11.0,
+        9.0
+      ]
+    ],
+    "rush_probability": 0.0,
+    "load": [
+      3,
+      3
+    ],
+    "unload": [
+      3,
+      3
+    ]
+  },
+  "orders": [
+    {
+      "id": "O0001",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 6,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0002",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 13,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0003",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 13,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0004",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 35,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0005",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 52,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0006",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 54,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0007",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 62,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0008",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 69,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0009",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 70,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0010",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 74,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0011",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 83,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0012",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 85,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0013",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 98,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0014",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 110,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0015",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 133,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0016",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 144,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0017",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 149,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0018",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 170,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0019",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 175,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0020",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 179,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0021",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 188,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0022",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 190,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0023",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 195,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0024",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 208,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0025",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 212,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0026",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 220,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0027",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 228,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0028",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 238,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0029",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 253,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0030",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 256,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0031",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 289,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0032",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 300,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0033",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 302,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0034",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 308,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0035",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 316,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0036",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 321,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0037",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 327,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0038",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 329,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0039",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 340,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0040",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 355,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0041",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 365,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0042",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 369,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0043",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 369,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0044",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 383,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0045",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 392,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0046",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 402,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0047",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 422,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0048",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 425,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0049",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 426,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0050",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 444,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0051",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 448,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0052",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 458,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0053",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 463,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0054",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 464,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0055",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 471,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0056",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 489,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0057",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 503,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0058",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 505,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0059",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 506,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0060",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 529,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0061",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 531,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0062",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 536,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0063",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 540,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0064",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        3.0
+      ],
+      "release": 549,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0065",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 551,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0066",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 595,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0067",
+      "pickup": [
+        4.0,
+        9.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 597,
+      "load": 3,
+      "unload": 3
+    },
+    {
+      "id": "O0068",
+      "pickup": [
+        4.0,
+        3.0
+      ],
+      "delivery": [
+        11.0,
+        9.0
+      ],
+      "release": 598,
+      "load": 3,
+      "unload": 3
+    }
+  ],
+  "access": {
+    "admission": "scheduled",
+    "staging": "designated",
+    "parking": "clear",
+    "waiting_positions": [
+      [
+        3.0,
+        1.0
+      ],
+      [
+        3.0,
+        11.0
+      ],
+      [
+        12.0,
+        1.0
+      ],
+      [
+        12.0,
+        11.0
+      ]
+    ]
+  },
+  "substeps": 2
+}

@@ -26,6 +26,10 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://127.0.0.1:8000/docs). Vite proxies /api to FastAPI on port 8000. A hosted frontend would need a corresponding proxy to a running Python backend. The static build alone cannot compute routes.
 
+## Operational capacity and congestion
+
+The [physical simulator](http://127.0.0.1:5173/?mode=physical) includes optional scheduled access, designated waiting bays and idle clearance. See [configuration and metric definitions](docs/CAPACITY.md), [the 490-run capacity study](benchmarks/capacity/README.md) and [a staging example](benchmarks/capacity/example.json). The study compares the preserved Phase 5 engine with numerical safety changes and operational policies separately.
+
 ## Phase 5 kinematics
 
 Open [Physical warehouse](http://127.0.0.1:5173/?mode=physical) and choose Simulate, then Play. Select a robot to inspect measured speed, acceleration, heading, braking and the timed segment. The demo mixes differential and omnidirectional units. Set every robot to Ideal for the original constant-speed coordination mode.
