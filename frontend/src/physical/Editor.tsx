@@ -4,7 +4,7 @@ import { play } from '../playback'
 import Canvas from './Canvas'
 import type { Tool } from './Canvas'
 import Telemetry from './Telemetry'
-import type { Drive, Profile } from './model'
+import type { Access, Drive, Profile } from './model'
 import { demo, download, request, historyAt, parameters } from './model'
 import type { Clearance, Layout, Run } from './model'
 import './editor.css'
@@ -81,6 +81,12 @@ export default function Editor() {
   const finite = layout.robots.some(
     (r) => r.profile.motion && r.profile.motion !== 'ideal',
   )
+  const scenario = finite ? layout : { ...layout, access: undefined }
+  const current = run?.capacity?.series[Math.floor(time) - 1]
+  const access = layout.access ?? {}
+  function configureAccess(updates: Access) {
+    change({ ...layout, access: { ...access, ...updates } })
+  }
   function profile(updates: Partial<Profile>) {
     change({
       ...layout,
@@ -181,7 +187,7 @@ export default function Editor() {
   }
   async function send(
     kind: 'validate' | 'simulate',
-    input: unknown = layout,
+    input: unknown = scenario,
     importing = false,
   ) {
     controller.current?.abort()
@@ -471,6 +477,67 @@ export default function Editor() {
                         <option value="whole">Whole sweep</option>
                       </select>
                     </label>
+                    <label>
+                      Station access
+                      <select
+                        value={access.admission ?? 'arrival'}
+                        onChange={(e) =>
+                          configureAccess(
+                            e.target.value === 'scheduled'
+                              ? { admission: 'scheduled' }
+                              : { admission: 'arrival', staging: 'hold' },
+                          )
+                        }
+                      >
+                        <option value="arrival">On arrival</option>
+                        <option value="scheduled">Scheduled</option>
+                      </select>
+                    </label>
+                    {access.admission === 'scheduled' && (
+                      <label>
+                        Waiting policy
+                        <select
+                          value={access.staging ?? 'hold'}
+                          onChange={(e) =>
+                            configureAccess({
+                              staging: e.target.value as Access['staging'],
+                            })
+                          }
+                        >
+                          <option value="hold">Hold</option>
+                          <option
+                            value="designated"
+                            disabled={!access.waiting_positions?.length}
+                          >
+                            Staging bays
+                          </option>
+                        </select>
+                      </label>
+                    )}
+                    <label>
+                      Idle parking
+                      <select
+                        value={access.parking ?? 'stay'}
+                        onChange={(e) =>
+                          configureAccess({
+                            parking: e.target.value as Access['parking'],
+                          })
+                        }
+                      >
+                        <option value="stay">Stay</option>
+                        <option value="clear">Clear berth</option>
+                        <option
+                          value="designated"
+                          disabled={!access.parking_positions?.length}
+                        >
+                          Parking bays
+                        </option>
+                      </select>
+                    </label>
+                    <small>
+                      Use Edit JSON to add waiting_positions and
+                      parking_positions under access.
+                    </small>
                   </>
                 )}
                 {layout.aisles.map((aisle, index) => (
@@ -540,7 +607,7 @@ export default function Editor() {
               <div className="downloads">
                 <button
                   onClick={() => {
-                    edit(JSON.stringify(layout, null, 2))
+                    edit(JSON.stringify(scenario, null, 2))
                     dialog.current?.showModal()
                   }}
                 >
@@ -551,7 +618,7 @@ export default function Editor() {
                   onClick={() =>
                     download(
                       'warehouse-layout.json',
-                      JSON.stringify(layout, null, 2),
+                      JSON.stringify(scenario, null, 2),
                     )
                   }
                 >
@@ -727,6 +794,41 @@ export default function Editor() {
             {run && (
               <section className="summary">
                 <h2>Run results</h2>
+                {run.capacity && (
+                  <>
+                    <p>
+                      At {Math.floor(time)} s · {current?.backlog ?? 0} open
+                      orders · {current?.station_queue ?? 0} waiting for
+                      stations · {current?.charge_queue ?? 0} waiting to charge
+                    </p>
+                    <details>
+                      <summary>Station totals for full run</summary>
+                      {run.capacity.stations.map((s) => (
+                        <p key={s.station}>
+                          <strong>{s.station}</strong> ·{' '}
+                          {(s.utilization * 100).toFixed(1)}% busy ·{' '}
+                          {s.access_delay_s} robot-s access delay · peak queue{' '}
+                          {s.peak_queue}
+                        </p>
+                      ))}
+                      <div className="downloads">
+                        {['stations', 'series']
+                          .filter((key) => run.csv[key])
+                          .map((key) => (
+                            <button
+                              key={key}
+                              onClick={() =>
+                                download(key + '.csv', run.csv[key], 'text/csv')
+                              }
+                            >
+                              {key === 'series' ? 'Queue history' : 'Stations'}{' '}
+                              CSV
+                            </button>
+                          ))}
+                      </div>
+                    </details>
+                  </>
+                )}
                 <p>
                   {run.wall_ms.toFixed(0)} ms wall time ·{' '}
                   {run.planning_ms.toFixed(0)} ms planning

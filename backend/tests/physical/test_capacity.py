@@ -229,3 +229,13 @@ def test_diagonal_recovery_rejects_numerical_contact():
     m = leg(s.robots[0].profile, start, target, 0, angle(start, target))
     assert not e.table.commit("A", m)
     assert e.table.last_conflicts[0]["robot"] == "B"
+
+
+def test_station_and_time_series_export():
+    from warehouse.operations.results import exports
+
+    data = run(pair())
+    files = exports(data)
+    assert "access_delay_s" in files["stations"]
+    assert len(files["series"].splitlines()) == 46
+    assert "backlog" in files["series"]

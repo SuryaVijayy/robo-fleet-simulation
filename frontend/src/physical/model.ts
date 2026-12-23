@@ -44,7 +44,15 @@ export type Profile = Partial<
   clearance: number
   speed_m_s: number
 }
+export type Access = {
+  admission?: 'arrival' | 'scheduled'
+  parking?: 'stay' | 'clear' | 'designated'
+  staging?: 'hold' | 'designated'
+  waiting_positions?: Point[]
+  parking_positions?: Point[]
+}
 export type Layout = {
+  access?: Access
   substeps?: number
   reservation?: 'timed' | 'whole'
   objective?: 'time' | 'energy'
@@ -84,6 +92,15 @@ export type Frame = {
   metrics: Record<string, number | null>
 }
 export type Run = {
+  capacity?: {
+    stations: {
+      station: string
+      utilization: number
+      access_delay_s: number
+      peak_queue: number
+    }[]
+    series: { backlog: number; station_queue: number; charge_queue: number }[]
+  }
   inputs: Layout
   frames: Frame[]
   events: { tick: number; kind: string; robot: string | null; detail: string }[]

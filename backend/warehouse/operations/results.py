@@ -193,6 +193,11 @@ def exports(data):
     if "runs" in data:
         return {k: csv_text(data[k]) for k in ("runs", "summary")}
     return {
+        **{
+            k: csv_text(data["capacity"][k])
+            for k in ("series", "stations")
+            if data.get("capacity", {}).get(k)
+        },
         "metrics": csv_text([dict(**data["metrics"], wall_ms=data["wall_ms"])]),
         "ticks": csv_text([f["metrics"] for f in data["frames"]]),
         "events": csv_text(data["events"])
