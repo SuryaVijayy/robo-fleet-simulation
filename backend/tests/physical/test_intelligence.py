@@ -89,3 +89,21 @@ def test_coordination_order():
     assert e.planning_order()[0].id == "B"
     e.bots["A"].wait = 10
     assert e.planning_order()[0].id == "A"
+
+
+def test_weights_and_replay():
+    import pytest
+
+    from warehouse.physical.layout import Weights
+
+    w = Weights()
+    assert (
+        Weights(**{k: v * 3 for k, v in w.model_dump().items()}).normalized()
+        == w.normalized()
+    )
+    with pytest.raises(ValueError):
+        Weights(**dict.fromkeys(w.model_dump(), 0))
+    s = trip(
+        strategy={"optimize": True, "coordination": "urgent", "routing": "traffic"}
+    )
+    assert Engine(s).run().frames == Engine(s).run().frames

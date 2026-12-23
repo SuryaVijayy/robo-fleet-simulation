@@ -143,7 +143,30 @@ class AccessPolicy(Spec):
     parking_positions: list[Point] = Field(default_factory=list, max_length=100)
 
 
+class Weights(Spec):
+    throughput: Rate = 1
+    latency: Rate = 1
+    tail: Rate = 1
+    deadline: Rate = 2
+    energy: Rate = 0.5
+    congestion: Rate = 1
+    availability: Rate = 0.5
+    fairness: Rate = 0.5
+
+    @model_validator(mode="after")
+    def check(self):
+        if not sum(self.model_dump().values()):
+            raise ValueError("At least one weight must be positive")
+        return self
+
+    def normalized(self):
+        values = self.model_dump()
+        total = sum(values.values())
+        return {k: v / total for k, v in values.items()}
+
+
 class Strategy(Spec):
+    weights: Weights = Field(default_factory=Weights)
     coordination: Literal["aged", "rotate", "urgent"] = "aged"
     predictive: bool = False
     optimize: bool = False
@@ -212,6 +235,10 @@ class Layout(Scenario):
                 raise ValueError("Zone, closure or aisle extends beyond the floor")
         if self.strategy.minimum > min(len(self.robots), self.strategy.maximum):
             raise ValueError("Invalid operational fleet bounds")
+        if self.strategy != Strategy() and all(
+            u.profile.motion == "ideal" for u in self.robots
+        ):
+            raise ValueError("Fleet intelligence requires a finite drive")
         policy = self.access
         if policy != AccessPolicy() and all(
             u.profile.motion == "ideal" for u in self.robots

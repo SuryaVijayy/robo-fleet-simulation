@@ -7,6 +7,7 @@ from ..fleet.matching import match
 def allocate(e, idle, jobs):
     cfg = e.s.strategy
     jobs = jobs[: cfg.batch_limit]
+    weights = cfg.weights.normalized()
     matrix = []
     for r in idle:
         row = []
@@ -33,21 +34,24 @@ def allocate(e, idle, jobs):
             pressure += sum(v for p, v in e.heat.items() if dist(p, j.pickup) < 2)
             age = e.t - j.release
             late = max(0, e.t + eta - j.deadline) if j.deadline is not None else 0
-            cost = (
-                eta
-                + pickup
-                + need
-                + pressure
-                + late
-                + e.work[r.id]
-                + 100 / (1 + age + max(0, j.priority) * 10)
-            )
+            factors = {
+                "throughput": eta / 30,
+                "latency": pickup / 15 + 30 / (30 + age),
+                "tail": 60 / (60 + age) + eta**2 / 3600,
+                "deadline": late / 30 + 1 / (1 + max(0, j.priority)),
+                "energy": need / 10,
+                "congestion": pressure / 3,
+                "availability": need / max(0.001, r.wh),
+                "fairness": e.work[r.id] / 10,
+            }
+            cost = sum(weights[k] * v for k, v in factors.items())
             row.append(round(cost * 1000))
             e.trace(
                 r,
                 "candidate",
                 order=j.id,
                 cost=cost,
+                factors=factors,
                 seconds=eta,
                 required_wh=need,
                 pressure=pressure,
