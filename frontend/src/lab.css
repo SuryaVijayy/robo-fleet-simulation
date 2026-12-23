@@ -1,0 +1,136 @@
+.lab {
+  margin: 32px auto 80px;
+  color: #172c42;
+}
+.lab h1,
+.lab h2 {
+  margin: 0;
+}
+.lab h2 {
+  font-size: 18px;
+}
+.lab p,
+.lab small {
+  color: #516779;
+  line-height: 1.55;
+}
+.lab [role='alert'] {
+  color: #a82b21;
+  overflow-wrap: anywhere;
+}
+.labrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.labgrid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.lab section {
+  background: white;
+  padding: 22px;
+  border: 1px solid #dae2ea;
+  border-radius: 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 3px 9px #223b5510;
+}
+.lab label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 14px 0;
+  flex: 1;
+  min-width: 0;
+}
+.lab input,
+.lab select,
+.lab textarea {
+  background: #f9fbfd;
+  border: 1px solid #c7d5e2;
+  padding: 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+.lab textarea,
+.lab pre {
+  font:
+    13px/1.5 ui-monospace,
+    monospace;
+  overflow: auto;
+}
+.lab textarea {
+  height: 192px;
+  resize: vertical;
+}
+.lab .launch {
+  background: #155bde;
+  color: white;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.lab progress {
+  width: 100%;
+  accent-color: #108170;
+  height: 12px;
+}
+.lab .bars,
+.lab .trials {
+  max-height: 346px;
+  overflow: auto;
+}
+.lab .bars button {
+  display: grid;
+  grid-template-columns: minmax(80px, 28%) 1fr 74px;
+  width: 100%;
+  border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.lab .bars span {
+  overflow-wrap: anywhere;
+}
+.lab .bars b {
+  text-align: right;
+}
+.lab .bars i {
+  background: #178477;
+  height: 16px;
+  border-radius: 3px;
+}
+.lab button.chosen {
+  border-color: #93b9e9;
+  background: #f1f7ff;
+}
+.lab .chosen i {
+  background: #2467d9;
+}
+.lab details {
+  cursor: pointer;
+}
+.lab .trials > div {
+  display: flex;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e3e9f1;
+  font-size: 14px;
+}
+.lab .trials b {
+  white-space: nowrap;
+}
+.lab .trials span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 810px) {
+  .labgrid {
+    grid-template-columns: 1fr;
+  }
+}

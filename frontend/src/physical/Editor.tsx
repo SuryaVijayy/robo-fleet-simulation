@@ -280,6 +280,9 @@ export default function Editor() {
         <div className="bar">
           <strong>RoboFleet</strong>
           <span>Warehouse simulator</span>
+          <a className="switch" href="?mode=experiments">
+            Experiments
+          </a>
           <a className="switch" href="?mode=operations">
             Grid operations
           </a>
