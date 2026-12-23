@@ -140,7 +140,7 @@ class AccessPolicy(Spec):
     staging: Literal["hold", "designated"] = "hold"
     parking: Literal["stay", "clear", "designated"] = "stay"
     waiting_positions: list[Point] = Field(default_factory=list, max_length=100)
-    parking_positions: list[Point] = Field(default_factory=list, max_length=100)
+    parking_positions: list[Point] = Field(default_factory=list, max_length=200)
 
 
 class Weights(Spec):
@@ -178,8 +178,8 @@ class Strategy(Spec):
     energy_price: Rate = 0
     wait_price: Rate = 1
     dynamic: bool = False
-    minimum: int = Field(default=1, ge=1, le=100)
-    maximum: int = Field(default=100, ge=1, le=100)
+    minimum: int = Field(default=1, ge=1, le=200)
+    maximum: int = Field(default=200, ge=1, le=200)
     smart_parking: bool = False
 
 
@@ -194,7 +194,7 @@ class Layout(Scenario):
     height: float = Field(default=20, gt=0, le=500)
     resolution: float = Field(default=0.6, ge=0.1, le=10)
     obstacles: list[Structure] = Field(default_factory=list, max_length=500)
-    robots: list[RobotSpec] = Field(min_length=1, max_length=100)
+    robots: list[RobotSpec] = Field(min_length=1, max_length=200)
     chargers: list[Berths] = Field(min_length=1, max_length=100)
     services: list[Berths] = Field(default_factory=list, max_length=100)
     demand: PhysicalDemand = Field(default_factory=PhysicalDemand)
