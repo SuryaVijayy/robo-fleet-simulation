@@ -47,6 +47,7 @@ def report(engine):
             "expansions": engine.initial_budget,
         },
         "expansions": engine.initial_budget - engine.budget.remaining,
+        "searches": dict(engine.searches),
         "frames": frames,
         "events": [asdict(e) for e in engine.events],
         "robots": robots,

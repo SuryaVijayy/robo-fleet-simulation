@@ -5,6 +5,8 @@ from typing import Literal
 
 from ..model import Cell
 
+MAX_ROBOTS = 100
+
 State = Literal["idle", "assigned", "moving", "waiting", "completed"]
 
 
@@ -38,7 +40,7 @@ class Scenario:
             (self.width, 100),
             (self.height, 100),
             (self.ticks, 1000),
-            (len(self.robots), 16),
+            (len(self.robots), MAX_ROBOTS),
             (len(self.orders), 100),
         ]:
             if type(n) is not int or not 1 <= n <= cap:

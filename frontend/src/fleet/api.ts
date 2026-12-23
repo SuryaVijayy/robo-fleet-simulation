@@ -26,6 +26,8 @@ export type Result = {
   inputs: Inputs
   elapsed: number
   stop: string
+  searches: Record<string, number>
+  limits: { search: number }
   frames: {
     tick: number
     robots: Robot[]

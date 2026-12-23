@@ -3,7 +3,7 @@ import type { Result } from './api'
 import { floor, pad } from '../draw'
 import type { Point } from '../api'
 
-export const colors = [
+const baseColors = [
   '#235bf1',
   '#00866b',
   '#8b45d8',
@@ -21,6 +21,20 @@ export const colors = [
   '#098486',
   '#5e44cc',
 ]
+
+// Keep high contrast on white and use the roster number as the unique key.
+export const colors = Array.from({ length: 100 }, (_, i) => {
+  if (i < baseColors.length) return baseColors[i]
+  const hue = (i * 137.508) % 360
+  const parts = [0, 8, 4].map((offset) => {
+    const k = (offset + hue / 30) % 12
+    const channel = 0.35 - 0.26 * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    return Math.round(channel * 255)
+      .toString(16)
+      .padStart(2, '0')
+  })
+  return '#' + parts.join('')
+})
 
 export default function MapView({
   data,
@@ -90,7 +104,7 @@ export default function MapView({
       circle(x, y, 0.57, 'white')
       circle(x, y, 0.51, colors[i])
       c.fillStyle = 'white'
-      c.font = 'bold .59px sans-serif'
+      c.font = i >= 99 ? 'bold .40px sans-serif' : 'bold .59px sans-serif'
       c.fillText(String(i + 1), x, y + 0.035)
       if (r.loaded) rect(x + 0.22, y - 0.53, 0.32, 0.32, '#ffbe38', 0.05)
     })

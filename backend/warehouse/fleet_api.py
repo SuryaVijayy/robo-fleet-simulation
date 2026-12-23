@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from .fleet.engine import Engine
 from .fleet.export import report, tables
-from .fleet.model import Order, Start
+from .fleet.model import MAX_ROBOTS, Order, Start
 from .fleet.workload import generate
 
 router = APIRouter(prefix="/api/fleet")
@@ -32,9 +32,9 @@ class Experiment(Input):
     width: StrictInt = 20
     height: StrictInt = 20
     obstacles: list[Point] = Field(default_factory=list, max_length=10000)
-    size: StrictInt = 4
+    size: StrictInt = Field(default=4, ge=1, le=MAX_ROBOTS)
     count: StrictInt = 20
-    robots: list[Placement] | None = Field(default=None, max_length=16)
+    robots: list[Placement] | None = Field(default=None, max_length=MAX_ROBOTS)
     orders: list[Job] | None = Field(default=None, max_length=100)
     policy: Literal["fifo", "nearest", "batch"] = "fifo"
     ticks: StrictInt = 300

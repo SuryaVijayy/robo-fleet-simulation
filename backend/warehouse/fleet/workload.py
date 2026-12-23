@@ -1,6 +1,6 @@
 from random import Random
 
-from .model import Order, Scenario, Start
+from .model import MAX_ROBOTS, Order, Scenario, Start
 
 
 def generate(
@@ -18,7 +18,8 @@ def generate(
     if not (
         1 <= width <= 100
         and 1 <= height <= 100
-        and 1 <= size <= 16
+        and type(size) is int
+        and 1 <= size <= MAX_ROBOTS
         and 1 <= count <= 100
     ):
         raise ValueError("Grid, fleet or order count outside supported limits")

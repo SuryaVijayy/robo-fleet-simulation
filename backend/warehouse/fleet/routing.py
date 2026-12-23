@@ -43,6 +43,8 @@ def route(grid, table, owner, target, distances, budget):
     queue = [(h(start), h(start), next(serial), start, table.now)]
     parents = {(start, table.now): None}
     best = None
+    partial = None
+    best_distance = costs[start]
     expanded = 0
     reason = "blocked"
     while queue:
@@ -52,6 +54,12 @@ def route(grid, table, owner, target, distances, budget):
                 best, reason = (p, t), "found"
                 break
             continue
+        # A partial prefix is usable only if its endpoint can be held through
+        # the rest of this window. Existing reservations remain authoritative.
+        if costs[p] < best_distance and all(
+            not table.blocker(owner, p, p, k) for k in range(t, table.end)
+        ):
+            partial, best_distance = (p, t), costs[p]
         if t == table.end:
             if best is None or costs[p] < costs[best[0]]:
                 best, reason = (p, t), "horizon"
@@ -60,7 +68,10 @@ def route(grid, table, owner, target, distances, budget):
             continue
         if expanded >= budget.per_search or budget.remaining <= 0:
             if best is None:
-                reason = "budget"
+                if partial is None:
+                    reason = "budget"
+                else:
+                    best, reason = partial, "partial"
             break
         expanded += 1
         budget.remaining -= 1

@@ -300,6 +300,21 @@ export default function Fleet() {
                       {data.frames[data.elapsed].metrics.delivered} delivered by
                       tick {data.elapsed}
                     </p>
+                    <p>
+                      {data.limits.search.toLocaleString()} expansions per
+                      search ·{' '}
+                      {[
+                        'budget',
+                        'blocked',
+                        'disconnected',
+                        'work_limit',
+                      ].reduce(
+                        (sum, key) => sum + (data.searches[key] ?? 0),
+                        0,
+                      )}{' '}
+                      failed searches · {data.searches.partial ?? 0} partial
+                      routes
+                    </p>
                     <div className="downloads">
                       {['json', 'run', 'robots', 'tasks'].map((k) => (
                         <button key={k} onClick={() => download(data, k)}>
@@ -340,7 +355,8 @@ export default function Fleet() {
             <h2>Configure experiment</h2>
             <p>
               Generate a seeded workload on the 20 × 20 floor or specify exact
-              starts and orders.
+              starts and orders. Choose 1–100 robots. Above 16, each search has
+              a 300-expansion budget. Crowded aisles can reduce throughput.
             </p>
             <label>
               <input
@@ -361,7 +377,7 @@ export default function Fleet() {
               <>
                 {(
                   [
-                    ['size', 'Robots', 1, 16, inputs?.robots.length ?? 4],
+                    ['size', 'Robots', 1, 100, inputs?.robots.length ?? 4],
                     ['count', 'Orders', 1, 100, inputs?.orders.length ?? 20],
                     [
                       'seed',

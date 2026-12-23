@@ -1,3 +1,5 @@
+from collections import Counter
+
 from .allocation import POLICIES
 from .model import Event, Robot, Scenario
 from .recovery import Recovery
@@ -79,7 +81,12 @@ class Engine(Clock):
         super().__init__(scenario)
         self.distances = Distances(scenario)
         self.recovery = Recovery()
-        self.budget = budget or Budget()
+        # Keep Phase 2 defaults for existing experiments. Limit the share
+        # a single search can consume in larger fleets.
+        self.budget = budget or Budget(
+            per_search=300 if len(scenario.robots) > 16 else 10_000
+        )
+        self.searches = Counter()
         self.initial_budget = self.budget.remaining
         self.blockers = {}
         self.stop = None
@@ -140,8 +147,12 @@ class Engine(Clock):
                 self.scenario, table, i, target, self.distances, self.budget
             )
             if self.budget.remaining <= 0:
+                self.searches["work_limit"] += 1
                 self.stop = "work_limit"
                 return
+            self.searches[reason] += 1
+            if reason == "horizon" and path[-1] == r.cell:
+                self.searches["no_progress"] += 1
             if reason == "budget":
                 self.events.append(Event(self.t, "search_limit", i))
             if reason == "horizon" and path[-1] == r.cell:

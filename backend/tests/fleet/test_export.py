@@ -75,3 +75,15 @@ def test_partial_failure_and_wait():
     assert data["metrics"]["failed"] == 1
     assert data["metrics"]["wait"] == data["elapsed"]
     assert data["metrics"]["p95"] is None
+
+
+def test_large_roster_over_http():
+    body = {"size": 100, "count": 2, "ticks": 2}
+    response = post(body)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["frames"][0]["robots"]) == 100
+    assert post(data["inputs"]).json() == data
+    assert post({"size": 101}).status_code == 422
+    assert post({"robots": data["inputs"]["robots"] * 2}).status_code == 422
+    assert post({"size": 17, "width": 4, "height": 4}).status_code == 422
