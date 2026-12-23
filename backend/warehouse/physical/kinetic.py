@@ -4,6 +4,7 @@ from math import dist, inf
 from time import perf_counter
 
 from .budget import Budget, mass, terminal
+from .capacity import capture
 from .engine import PhysicalEngine
 from .geometry import changed
 from .lattice import Lattice
@@ -309,6 +310,7 @@ class KineticEngine(PhysicalEngine):
                     row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
             rows[r.id] = row
             frame["robots"].append(row)
+        capture(self, frame)
         n = self.s.substeps
         times = {self.t + i / n for i in range(1, n + 1)} | {
             t for t, _, _ in events if t > self.t

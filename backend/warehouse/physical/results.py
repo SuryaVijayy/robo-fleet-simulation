@@ -3,6 +3,7 @@ from time import perf_counter
 from pydantic import Field
 
 from ..operations.results import Batch, metrics
+from .capacity import analyze
 from .engine import Engine
 from .layout import Layout
 
@@ -40,6 +41,7 @@ def run(layout, *, check_clearance=False, diagnostics=False):
         )
     final.update(counters)
     return {
+        **({"capacity": analyze(engine)} if hasattr(engine, "execution_s") else {}),
         **({"diagnostics": engine.diagnostics} if diagnostics else {}),
         "version": "5.0" if hasattr(engine, "execution_s") else "4.0",
         "inputs": layout.model_dump(mode="json"),
