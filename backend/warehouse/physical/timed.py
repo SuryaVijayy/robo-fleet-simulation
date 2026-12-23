@@ -6,6 +6,10 @@ from .geometry import changed
 from .lattice import fits
 from .traffic import Traffic, turn_envelope
 
+# Poses reconstructed via heading +/- 2π can differ by a few ulps.
+# Keep numerical contact out of both spatial and temporal admission.
+GAP = 1e-8
+
 
 def envelope(shape, m, lo, hi, braking=False):
     """All occupied poses in [lo,hi], optionally through any immediate stop.
@@ -27,7 +31,7 @@ def separated(shape, a, other, b, start, end, depth=10):
     """Refuse ambiguous overlaps at the resolution cap. Hold earlier arrivals."""
     left = envelope(shape, a, start, end, True)
     right = envelope(other, b, start, end, True)
-    if not left.intersects(right):
+    if left.distance(right) > GAP:
         return True
     if depth <= 0 or end - start <= 0.025:
         return False
@@ -42,6 +46,12 @@ class TimedTraffic(Traffic):
         super().__init__(floor, layout.robots)
         self.timed = layout.reservation == "timed"
         self.profiles = {u.id: u.profile for u in layout.robots}
+
+    def conflicts(self, rid, region):
+        x, y, u, v = region.bounds
+        for other in self.index.query((x - GAP, y - GAP, u + GAP, v + GAP)):
+            if other != rid and region.distance(self.regions[other]) <= GAP:
+                yield other
 
     def update_region(self, rid, region):
         self.regions[rid] = region

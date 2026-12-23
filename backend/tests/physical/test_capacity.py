@@ -206,3 +206,26 @@ def test_static_budget_cache_distinguishes_heading_payload_and_service():
         cost(job.model_copy(update={"delivery_heading": 1.2, "pickup_heading": 0}), 1.3)
         != base
     )
+
+
+def test_diagonal_recovery_rejects_numerical_contact():
+    from warehouse.physical.geometry import angle
+    from warehouse.physical.trajectory import leg
+
+    # Reproduced at t=111, seed 7. Perpendicular padded half-extents sum to .75 m.
+    start = (4.0, 9.0)
+    target = (11.0, 3.0)
+    resting = (11.488093530091977, 3.5694424517739725)
+    p = {"motion": "differential", "width_m": 0.55, "length_m": 0.75}
+    s = one(
+        width=16,
+        height=16,
+        robots=[
+            {"id": "A", "cell": start, "profile": p},
+            {"id": "B", "cell": resting, "heading": 0.8621700546672261, "profile": p},
+        ],
+    )
+    e = Engine(s)
+    m = leg(s.robots[0].profile, start, target, 0, angle(start, target))
+    assert not e.table.commit("A", m)
+    assert e.table.last_conflicts[0]["robot"] == "B"
