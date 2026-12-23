@@ -94,7 +94,17 @@ def rows(folder):
     return [read(p) for p in sorted(folder.glob("*.result"))]
 
 
-def summary(results):
+def summary(results, batch=None):
+    reference = next(iter(batch.cases)) if batch else None
+
+    def axes(config):
+        return digest({k: config[k] for k in batch.axes})
+
+    controls = {
+        (axes(r["config"]), r["seed"]): r["metrics"]
+        for r in results
+        if r["case"] == reference and "metrics" in r
+    }
     groups = {}
     for r in results:
         groups.setdefault((r["case"], r["config_hash"]), []).append(r)
@@ -111,6 +121,24 @@ def summary(results):
                 "stats": {k: estimate([m[k] for m in ok]) for k in ok[0]} if ok else {},
             }
         )
+        if batch and case != reference and ok:
+            key_axes = axes(group[0]["config"])
+            pairs = [
+                (controls[key_axes, r["seed"]], r["metrics"])
+                for r in group
+                if "metrics" in r and (key_axes, r["seed"]) in controls
+            ]
+            out[-1]["reference"] = reference
+            out[-1]["delta"] = {
+                k: estimate(
+                    [
+                        m[k] - b[k]
+                        for b, m in pairs
+                        if m[k] is not None and b[k] is not None
+                    ]
+                )
+                for k in ok[0]
+            }
     return out
 
 
@@ -160,6 +188,7 @@ def execute(batch, folder, retry=False, progress=None):
         while todo or live:
             if (folder / "cancel").exists():
                 break
+            previous = len(live)
             while todo and len(live) < limit:
                 k, j = todo.popitem()
                 attempts[k] = attempts.get(k, 0) + 1
@@ -181,6 +210,8 @@ def execute(batch, folder, retry=False, progress=None):
                     },
                 )
                 live[k] = (p, j)
+            if len(live) != previous:
+                status("running")
             for k, (p, j) in list(live.items()):
                 if p.poll() is None:
                     continue
@@ -213,7 +244,7 @@ def execute(batch, folder, retry=False, progress=None):
         live.clear()
         status("cancelled" if todo else "complete")
     results = rows(folder)
-    save(folder / "summary.json", summary(results))
+    save(folder / "summary.json", summary(results, batch))
     return results
 
 

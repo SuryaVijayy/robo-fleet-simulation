@@ -186,3 +186,20 @@ def test_trace_content_and_audit_invalidation(tmp_path):
     e.table.regions["B"] = e.table.regions["A"]
     e.inspect(1, 1.0001)
     assert e.interval_conflicts
+
+
+def test_delta_matched_on_seed_and_factor():
+    from warehouse.lab.runner import Batch, jobs, summary
+
+    batch = Batch(
+        cases={"control": {}, "test": {}}, axes={"rate": [2, 4]}, seeds=[7, 42]
+    )
+    runs = list(jobs(batch, "test"))
+    for r in runs:
+        r["metrics"] = {
+            "done": r["seed"] + (r["config"]["rate"] if r["case"] == "test" else 0)
+        }
+    runs[0].pop("metrics")
+    result = [g for g in summary(runs, batch) if g["case"] == "test"]
+    assert [g["delta"]["done"]["mean"] for g in result] == [2, 4]
+    assert [g["delta"]["done"]["n"] for g in result] == [1, 2]

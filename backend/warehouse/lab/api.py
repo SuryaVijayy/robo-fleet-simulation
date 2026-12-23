@@ -70,12 +70,17 @@ def submit(batch: Batch):
 def study():
     root = ROOT.parent / "benchmarks" / "scale7"
     results = read(root / "runs.json")
+    groups = summary(results)
+    comparisons = {item["case"]: item for item in read(root / "paired.json")}
+    for g in groups:
+        if g["case"] in comparisons:
+            g.update(comparisons[g["case"]])
     return {
         "status": {"state": "published"},
         "spec": read(root / "design.json"),
         "total": len(results),
         "rows": results,
-        "groups": summary(results),
+        "groups": groups,
     }
 
 
@@ -92,7 +97,7 @@ def detail(key: UUID):
         "total": len({j["id"] for j in jobs(spec, "")}),
         "spec": spec.model_dump(),
         "rows": results,
-        "groups": summary(results),
+        "groups": summary(results, spec),
     }
 
 
@@ -117,7 +122,11 @@ def export(key: UUID, stats: bool = False):
     data = rows(locate(key))
     name = "summary" if stats else "runs"
     return Response(
-        json.dumps(summary(data) if stats else data),
+        json.dumps(
+            summary(data, Batch.model_validate(read(locate(key) / "input.json")))
+            if stats
+            else data
+        ),
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="{name}-{key}.json"'},
     )

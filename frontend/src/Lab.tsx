@@ -5,6 +5,8 @@ type Group = {
   case: string
   config: Config
   config_hash: string
+  reference?: string
+  delta?: Group['stats']
   completed: number
   failed: number
   stats: Record<
@@ -182,6 +184,7 @@ export default function Lab() {
   )
   const id = (g: Group) => g.case + g.config_hash
   const current = groups.find((g) => id(g) === selected) ?? groups[0]
+  const difference = current?.delta?.[metric]
   const failed = data?.rows.filter((r) => r.error).length ?? 0
   return (
     <>
@@ -305,8 +308,9 @@ export default function Lab() {
               Run batch
             </button>
             <small>
-              Seeds start at 42. Each case runs headless. Default windows use 30
-              s warm-up, 120 s observation and 60 s drain.
+              Seeds start at 42. The first case is the reference. Each case runs
+              headless. Default windows use 30 s warm-up, 120 s observation and
+              60 s drain.
             </small>
           </section>
           <div>
@@ -398,7 +402,9 @@ export default function Lab() {
                       onClick={() => inspect(id(g))}
                     >
                       <span>
-                        {g.case}
+                        {study && family === 'rate'
+                          ? 'Rate ' + g.config.rate
+                          : g.case}
                         {dimension && !study ? ' · ' + g.config[dimension] : ''}
                       </span>
                       <i
@@ -420,6 +426,13 @@ export default function Lab() {
                     {fmt(current.stats[metric]?.low95)},{' '}
                     {fmt(current.stats[metric]?.high95)}]
                   </p>
+                  {difference && (
+                    <p>
+                      Paired change vs {current.reference} ·{' '}
+                      {fmt(difference.mean)} · 95% CI [{fmt(difference.low95)},{' '}
+                      {fmt(difference.high95)}] · {difference.n} pairs
+                    </p>
+                  )}
                   <details>
                     <summary>Configuration and estimates</summary>
                     <pre>{JSON.stringify(current.config, null, 2)}</pre>
