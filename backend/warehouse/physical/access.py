@@ -2,7 +2,7 @@
 
 from math import cos, dist, pi, sin
 
-from .budget import mass
+from .budget import mass, terminal
 
 
 class Access:
@@ -20,6 +20,7 @@ class Access:
         self.best = {}
         self.retry = {}
         self.expired = {}
+        self.exits = {}
         self.queue = {}
         self.grants = {}
         self.relocations = {}
@@ -32,6 +33,10 @@ class Access:
         self.relocations.pop(rid, None)
 
     def tick(self, e):
+        # Hold the exact departing berth briefly, never cancel its motion sweep.
+        for berth, (owner, end) in list(self.exits.items()):
+            if e.t >= end or dist(e.bots[owner].cell, berth) > 0.8:
+                del self.exits[berth]
         for rid, point in list(self.grants.items()):
             r = e.bots[rid]
             d = dist(r.cell, point)
@@ -69,6 +74,8 @@ class Access:
             if rid in e.table.moves or rid in e.coordinator.lease:
                 continue
             resource = self.resources.get(point, point)
+            if point in self.exits and self.exits[point][0] != rid:
+                continue
             if point in self.grants.values():
                 continue
             if sum(
@@ -80,14 +87,14 @@ class Access:
             if self.dynamic:
                 self.best[rid] = dist(unit.cell, point)
                 eta = (
-                    e.energy.estimate(
+                    e.query(
                         unit.p,
                         unit.cell,
+                        point,
                         e.table.headings[rid],
-                        unit.job,
-                        unit.loaded,
-                        objective="time",
-                    )
+                        mass(unit),
+                        terminal(unit.job, unit.loaded),
+                    ).cost(unit.p, mass(unit), "time")
                     if self.policy.admission == "eta"
                     else 0
                 )

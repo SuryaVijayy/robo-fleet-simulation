@@ -25,7 +25,9 @@ def allocate(e, idle, jobs):
             eta = e.energy.estimate(
                 r.p, r.cell, e.table.headings[r.id], j, objective="time"
             )
-            pickup = e.distance_to(r, j.pickup)
+            pickup = e.query(
+                r.p, r.cell, j.pickup, e.table.headings[r.id], 0, j.pickup_heading
+            ).cost(r.p, 0, "time")
             pressure = sum(
                 sum(1 for q in e.access.queue.values() if q == p)
                 / getattr(getattr(e.services.get(p), "spec", None), "capacity", 1)

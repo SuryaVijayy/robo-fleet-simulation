@@ -183,6 +183,9 @@ class KineticEngine(PhysicalEngine):
         super().release(r)
 
     def complete_service(self, r, at):
+        if self.access.dynamic:
+            self.access.exits[r.cell] = (r.id, at + 3)
+            self.log("exit_reserved", r, r.job, str(r.cell))
         self.work[r.id] += int(r.loaded)
         self.access.release(r.id)
         super().complete_service(r, at)

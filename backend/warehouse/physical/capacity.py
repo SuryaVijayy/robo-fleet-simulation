@@ -9,7 +9,7 @@ DELAYS = ("routing", "workstation", "charging", "staging", "recovery")
 
 def capture(engine, frame):
     for row in frame["robots"]:
-        if hasattr(engine, "access") and engine.access.policy.admission == "scheduled":
+        if hasattr(engine, "access") and engine.access.policy.admission != "arrival":
             row["access_queued"] = row["id"] in engine.access.queue
         row["blockers"] = [c["robot"] for c in engine.intents.get(row["id"], ())]
 

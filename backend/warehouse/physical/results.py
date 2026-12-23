@@ -35,6 +35,18 @@ def run(layout, *, check_clearance=False, diagnostics=False):
         "min_envelope_clearance_m": engine.clearance,
     }
     if hasattr(engine, "execution_s"):
+        counters["reserved_empty_s"] = sum(
+            g["empty"] for f in engine.frames for g in f["grants"]
+        )
+        for kind in ("grant_expired", "grant_reassigned", "assignment_fallback"):
+            counters[kind] = sum(x["kind"] == kind for x in engine.events)
+        due = [
+            j for j in engine.orders if j.deadline is not None and j.release < engine.t
+        ]
+        counters["on_time"] = sum(
+            engine.delivered.get(j.id, float("inf")) <= j.deadline for j in due
+        )
+        counters["deadline_orders"] = len(due)
         counters["motion_s"] = engine.execution_s
         counters["invalidations"] = sum(
             e["kind"] == "trajectory_invalidated" for e in engine.events
@@ -51,6 +63,7 @@ def run(layout, *, check_clearance=False, diagnostics=False):
         "metrics": final,
         "planning_ms": engine.planning_ms,
         "planning_queries": sum(engine.plans.values()),
+        **({"solver_ms": engine.solver_ms} if layout.strategy.optimize else {}),
         "wall_ms": (perf_counter() - start) * 1000,
     }
 
