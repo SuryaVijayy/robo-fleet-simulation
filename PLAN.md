@@ -1,3 +1,18 @@
+# Phase 7 | Large-scale simulation and operational scalability
+
+Preserve 5fd4d53 and historical data. Keep physical motion, braking, geometric admission and independent audit intact. Existing physical replay and other modes remain defaults.
+
+1. Reproduce 64/100 dense cases before intervention. Inspect blocking edges, connectivity proxies, idle occupancy, queues, recovery and lease churn. Compare matched counterfactuals. A failed bounded search is inconclusive.
+2. Generate validated layouts, separate total and working populations and control distances, service capacity and streams. Check actual starting envelopes before admitting 200 units.
+3. Choose a bounded coordination intervention from observed contention. Test active limits, progress, failure behavior and audit alongside unchanged policies.
+4. Build a process-isolated runner with deterministic factorial expansion, paired arms, bounded workers, atomic checkpoints, failures, cancellation and resume.
+5. Profile the physical pipeline on archived and current implementations. Accept behavior-preserving optimizations only after equivalence checks.
+6. Separate recording from execution and auditing. Compare full, sampled, event and metrics modes. Track version, seed, configuration, time, memory and bytes.
+7. Run multi-seed operational and computational scaling families. Preserve unsuccessful trials and report paired uncertainty, completion and censoring.
+8. Connect a local experiment workspace to the runner with progress, charts and exports.
+9. Validate isolation, interruption, recording equality, safety and earlier modes. Run backend tests, frontend build and browser workflow.
+10. Publish commands, raw data, findings, limitations and Phase 8 priorities. Commit stages independently and verify GitHub.
+
 # Phase 6 | Advanced fleet intelligence
 
 Control 96cbb6c. [Decisions, trade-offs, risks and validation gates](docs/INTELLIGENCE.md). Implement and test separately in dependency order.
