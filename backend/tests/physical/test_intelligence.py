@@ -78,3 +78,14 @@ def test_stagger_and_ownership():
     r.loaded = False
     review(e)
     assert not r.job and e.queue
+
+
+def test_coordination_order():
+    from .test_capacity import pair
+
+    e = Engine(pair(strategy={"coordination": "rotate"}))
+    assert e.planning_order()[0].id == "A"
+    e.t = 1
+    assert e.planning_order()[0].id == "B"
+    e.bots["A"].wait = 10
+    assert e.planning_order()[0].id == "A"

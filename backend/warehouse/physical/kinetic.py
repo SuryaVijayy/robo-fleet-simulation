@@ -111,6 +111,26 @@ class KineticEngine(PhysicalEngine):
             yaw is None or not changed(self.table.headings[r.id], yaw)
         )
 
+    def planning_order(self):
+        mode = self.s.strategy.coordination
+        if mode == "aged":
+            return super().planning_order()
+        leaders = {m.leader for m in self.coordinator.lease.values()}
+        rank = {rid: (i - self.t) % len(self.bots) for i, rid in enumerate(self.bots)}
+
+        def priority(r):
+            deadline = (
+                r.job.deadline if r.job and r.job.deadline is not None else self.t + 60
+            )
+            score = (
+                rank[r.id]
+                if mode == "rotate"
+                else max(0, deadline - self.t) - 10 * r.loaded
+            )
+            return r.id not in leaders, score - 3 * r.wait, r.id
+
+        return sorted(self.bots.values(), key=priority)
+
     def optimize(self, idle, jobs):
         if self.s.strategy.optimize and idle and jobs:
             return allocate(self, idle, jobs)

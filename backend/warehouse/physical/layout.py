@@ -144,6 +144,7 @@ class AccessPolicy(Spec):
 
 
 class Strategy(Spec):
+    coordination: Literal["aged", "rotate", "urgent"] = "aged"
     predictive: bool = False
     optimize: bool = False
     solver_ms: Rate = 100
