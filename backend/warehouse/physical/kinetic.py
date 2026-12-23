@@ -90,8 +90,10 @@ class KineticEngine(PhysicalEngine):
         )
 
     def dispatch(self):
+        if self.access.dynamic:
+            self.access.tick(self)
         super().dispatch()
-        if self.access.policy.admission == "scheduled":
+        if self.access.policy.admission != "arrival":
             # Existing requests keep their place. On the same tick prefer robots
             # already at the requested port and then the shorter approach.
             ready = [
@@ -353,6 +355,15 @@ class KineticEngine(PhysicalEngine):
                     row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
             rows[r.id] = row
             frame["robots"].append(row)
+        frame["grants"] = [
+            {
+                "robot": rid,
+                "point": point,
+                "until": self.access.until.get(rid),
+                "empty": self.bots[rid].cell != point,
+            }
+            for rid, point in self.access.grants.items()
+        ]
         capture(self, frame)
         n = self.s.substeps
         times = {self.t + i / n for i in range(1, n + 1)} | {

@@ -14,14 +14,36 @@ class Access:
             self.limits[i] = station.capacity
             for point in station.cells:
                 self.resources[point] = i
+        self.dynamic = self.policy.admission not in ("arrival", "scheduled")
+        self.until = {}
+        self.since = {}
+        self.best = {}
+        self.retry = {}
+        self.expired = {}
         self.queue = {}
         self.grants = {}
         self.relocations = {}
 
     def release(self, rid):
+        for mapping in (self.until, self.since, self.best, self.retry):
+            mapping.pop(rid, None)
         self.queue.pop(rid, None)
         self.grants.pop(rid, None)
         self.relocations.pop(rid, None)
+
+    def tick(self, e):
+        for rid, point in list(self.grants.items()):
+            r = e.bots[rid]
+            d = dist(r.cell, point)
+            if self.policy.admission == "progress" and d < self.best[rid] - 0.1:
+                self.best[rid] = d
+                self.until[rid] = e.t + self.policy.lease_s
+            if e.t >= self.until[rid] and r.service is None and r.cell != point:
+                del self.grants[rid]
+                self.retry[rid] = e.t + self.policy.cooldown_s
+                self.expired[point] = rid
+                self.since.pop(rid, None)
+                e.log("grant_expired", r, r.job, str(point))
 
     def register(self, r):
         if r.id not in self.grants:
@@ -30,7 +52,20 @@ class Access:
     def admit(self, e, r):
         """Oldest compatible request first. Bypass only a busy exact berth."""
         self.register(r)
-        for rid, point in list(self.queue.items()):
+        requests = list(self.queue.items())
+        if self.dynamic:
+            for rid, _ in requests:
+                self.since.setdefault(rid, e.t)
+            requests.sort(
+                key=lambda item: (
+                    dist(e.bots[item[0]].cell, item[1]) / e.bots[item[0]].p.speed_m_s
+                    - self.policy.aging * (e.t - self.since[item[0]]),
+                    item[0],
+                )
+            )
+        for rid, point in requests:
+            if self.retry.get(rid, 0) > e.t:
+                continue
             if rid in e.table.moves or rid in e.coordinator.lease:
                 continue
             resource = self.resources.get(point, point)
@@ -42,6 +77,23 @@ class Access:
                 continue
             self.grants[rid] = self.queue.pop(rid)
             unit = e.bots[rid]
+            if self.dynamic:
+                self.best[rid] = dist(unit.cell, point)
+                eta = (
+                    e.energy.estimate(
+                        unit.p,
+                        unit.cell,
+                        e.table.headings[rid],
+                        unit.job,
+                        unit.loaded,
+                        objective="time",
+                    )
+                    if self.policy.admission == "eta"
+                    else 0
+                )
+                self.until[rid] = e.t + self.policy.lease_s + min(eta, 120)
+                if self.expired.pop(point, rid) != rid:
+                    e.log("grant_reassigned", unit, unit.job, str(point))
             e.log("access_granted", unit, unit.job, str(point))
         return r.id in self.grants
 

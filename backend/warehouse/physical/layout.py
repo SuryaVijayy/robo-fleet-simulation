@@ -132,7 +132,10 @@ class Aisle(Spec):
 
 
 class AccessPolicy(Spec):
-    admission: Literal["arrival", "scheduled"] = "arrival"
+    admission: Literal["arrival", "scheduled", "fixed", "eta", "progress"] = "arrival"
+    lease_s: Positive = 8
+    cooldown_s: Positive = 3
+    aging: Positive = 0.5
     staging: Literal["hold", "designated"] = "hold"
     parking: Literal["stay", "clear", "designated"] = "stay"
     waiting_positions: list[Point] = Field(default_factory=list, max_length=100)
@@ -194,7 +197,7 @@ class Layout(Scenario):
         ):
             raise ValueError("Access policies require a finite-motion fleet")
         if policy.staging == "designated" and (
-            not policy.waiting_positions or policy.admission != "scheduled"
+            not policy.waiting_positions or policy.admission == "arrival"
         ):
             raise ValueError(
                 "Designated staging requires scheduled access and waiting positions"
