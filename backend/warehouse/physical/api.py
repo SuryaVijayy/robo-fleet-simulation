@@ -33,9 +33,12 @@ def validate(layout: Layout, robot: int | None = None):
 
 
 @router.post("/simulate")
-def simulate(layout: Layout, diagnostics: bool = False):
+def simulate(layout: Layout, diagnostics: bool = False, decisions: bool = False):
     try:
-        data = run(layout, diagnostics=diagnostics)
+        data = run(
+            layout,
+            diagnostics="decisions" if decisions and not diagnostics else diagnostics,
+        )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return {**data, "csv": exports(data)}

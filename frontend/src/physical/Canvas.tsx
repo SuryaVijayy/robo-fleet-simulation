@@ -174,6 +174,26 @@ export default function Canvas({
           ctx.textAlign = 'center'
           ctx.fillText(label, x, y + 4 / scale)
         }
+    for (const [[x, y], value] of frame?.heat ?? []) {
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, 1.15)
+      grad.addColorStop(
+        0,
+        'rgba(229,59,24,' + Math.min(0.8, 0.15 + value * 0.12) + ')',
+      )
+      grad.addColorStop(1, 'rgba(229,59,24,0)')
+      ctx.fillStyle = grad
+      ctx.fillRect(x - 1.15, y - 1.15, 2.3, 2.3)
+    }
+    for (const {
+      point: [x, y],
+      empty,
+    } of frame?.grants ?? []) {
+      ctx.beginPath()
+      ctx.arc(x, y, 0.58, 0, Math.PI * 2)
+      ctx.strokeStyle = empty ? '#e9900c' : '#0a9663'
+      ctx.lineWidth = 3 / scale
+      ctx.stroke()
+    }
     for (const [i, b] of layout.robots.entries()) {
       const r = frame?.robots.find((r) => r.id === b.id),
         p = b.profile

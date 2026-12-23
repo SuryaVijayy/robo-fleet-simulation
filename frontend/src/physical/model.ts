@@ -45,7 +45,10 @@ export type Profile = Partial<
   speed_m_s: number
 }
 export type Access = {
-  admission?: 'arrival' | 'scheduled'
+  admission?: 'arrival' | 'scheduled' | 'progress' | 'fixed' | 'eta'
+  lease_s?: number
+  cooldown_s?: number
+  aging?: number
   parking?: 'stay' | 'clear' | 'designated'
   staging?: 'hold' | 'designated'
   waiting_positions?: Point[]
@@ -53,6 +56,24 @@ export type Access = {
 }
 export type Layout = {
   access?: Access
+  policy?: string
+  charging?: string
+  threshold?: number
+  opportunity?: number
+  strategy?: {
+    routing?: string
+    coordination?: string
+    optimize?: boolean
+    predictive?: boolean
+    smart_parking?: boolean
+    dynamic?: boolean
+    minimum?: number
+    maximum?: number
+    solver_ms?: number
+    weights?: Record<string, number>
+    wait_price?: number
+    energy_price?: number
+  }
   substeps?: number
   reservation?: 'timed' | 'whole'
   objective?: 'time' | 'energy'
@@ -75,8 +96,18 @@ export type Layout = {
   demand: { per_minute: number; pickups: Point[]; deliveries: Point[] }
 }
 export type Frame = {
+  grants?: {
+    robot: string
+    point: Point
+    until: number | null
+    empty: boolean
+  }[]
+  active?: string[]
+  heat?: [Point, number][]
   tick: number
   robots: {
+    blockers?: string[]
+    task?: string
     samples?: Sample[]
     plan?: { t: number; xy: Point; yaw: number }[]
     id: string
@@ -92,6 +123,18 @@ export type Frame = {
   metrics: Record<string, number | null>
 }
 export type Run = {
+  diagnostics?: {
+    robot: string
+    event: string
+    tick: number
+    order?: string
+    reason?: string
+    cost?: number
+    seconds?: number
+    required_wh?: number
+    predicted_wait?: number
+    factors?: Record<string, number>
+  }[]
   capacity?: {
     stations: {
       station: string
@@ -103,7 +146,13 @@ export type Run = {
   }
   inputs: Layout
   frames: Frame[]
-  events: { tick: number; kind: string; robot: string | null; detail: string }[]
+  events: {
+    task?: string
+    tick: number
+    kind: string
+    robot: string | null
+    detail: string
+  }[]
   metrics: Record<string, number | null>
   planning_ms: number
   wall_ms: number

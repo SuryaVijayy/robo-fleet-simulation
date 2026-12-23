@@ -119,3 +119,18 @@
 .physical .telemetry summary {
   cursor: pointer;
 }
+.physical .decisions {
+  margin-block: 12px;
+  padding-block: 12px;
+  border-block: 1px solid #cdd8de;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.physical .decisions table {
+  width: 100%;
+  text-align: right;
+  font-size: 12px;
+}
+.physical .decisions tr > :first-child {
+  text-align: left;
+}

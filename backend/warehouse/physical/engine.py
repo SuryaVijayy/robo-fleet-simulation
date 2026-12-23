@@ -58,6 +58,7 @@ class PhysicalEngine(Operations):
         self.blocked_steps = 0
         self.clearance = None
         self.paths = {}
+        self.decisions_only = diagnostics == "decisions"
         self.diagnostics = [] if diagnostics else None
         self.replans = 0
         self.coordinator = Coordinator()
@@ -68,7 +69,7 @@ class PhysicalEngine(Operations):
         self.plan_pause = {}
         super().__init__(s)
         self.validate_stations()
-        self.table.journal = self.diagnostics
+        self.table.journal = None if self.decisions_only else self.diagnostics
 
     def setup_navigation(self, s):
         self.planner = AnyAngle(s, limit=400)
@@ -297,6 +298,11 @@ class PhysicalEngine(Operations):
         self.table.cancel(r.id, self.t)
 
     def trace(self, r, event, **details):
+        if self.decisions_only and (
+            event not in {"candidate", "rejected", "route_score", "charge_forecast"}
+            or len(self.diagnostics) >= 20000
+        ):
+            return
         if self.diagnostics is not None:
             self.diagnostics.append(
                 {

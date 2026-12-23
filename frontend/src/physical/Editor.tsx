@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react'
 import type { Point } from '../api'
 import { play } from '../playback'
+import { Decisions } from './Decisions'
 import Canvas from './Canvas'
 import type { Tool } from './Canvas'
 import Telemetry from './Telemetry'
@@ -81,9 +82,25 @@ export default function Editor() {
   const finite = layout.robots.some(
     (r) => r.profile.motion && r.profile.motion !== 'ideal',
   )
-  const scenario = finite ? layout : { ...layout, access: undefined }
+  const scenario = finite
+    ? layout
+    : { ...layout, access: undefined, strategy: undefined }
   const current = run?.capacity?.series[Math.floor(time) - 1]
   const access = layout.access ?? {}
+  const cfg = layout.strategy ?? {}
+  const tune = (patch: Layout['strategy']) =>
+    change({ ...layout, strategy: { ...cfg, ...patch } })
+  const weights = {
+    throughput: 1,
+    latency: 1,
+    tail: 1,
+    deadline: 2,
+    energy: 0.5,
+    congestion: 1,
+    availability: 0.5,
+    fairness: 0.5,
+    ...cfg.weights,
+  }
   function configureAccess(updates: Access) {
     change({ ...layout, access: { ...access, ...updates } })
   }
@@ -218,7 +235,11 @@ export default function Editor() {
           notice('Layout and station access validated.')
         }
       } else {
-        const result = await request<Run>(kind, input, c.signal)
+        const result = await request<Run>(
+          finite ? kind + '?decisions=true' : kind,
+          input,
+          c.signal,
+        )
         if (!c.signal.aborted) {
           choose('pan')
           record(result)
@@ -483,17 +504,49 @@ export default function Editor() {
                         value={access.admission ?? 'arrival'}
                         onChange={(e) =>
                           configureAccess(
-                            e.target.value === 'scheduled'
-                              ? { admission: 'scheduled' }
-                              : { admission: 'arrival', staging: 'hold' },
+                            e.target.value === 'arrival'
+                              ? { admission: 'arrival', staging: 'hold' }
+                              : {
+                                  admission: e.target
+                                    .value as Access['admission'],
+                                },
                           )
                         }
                       >
                         <option value="arrival">On arrival</option>
                         <option value="scheduled">Scheduled</option>
+                        <option value="fixed">Fixed expiry</option>
+                        <option value="eta">ETA + buffer</option>
+                        <option value="progress">Progress renewal</option>
                       </select>
                     </label>
-                    {access.admission === 'scheduled' && (
+                    {['fixed', 'eta', 'progress'].includes(
+                      access.admission ?? '',
+                    ) && (
+                      <>
+                        {field(
+                          'Lease / buffer (s)',
+                          access.lease_s ?? 8,
+                          (lease_s) => configureAccess({ lease_s }),
+                          1,
+                          1,
+                        )}
+                        {field(
+                          'Cooldown (s)',
+                          access.cooldown_s ?? 3,
+                          (cooldown_s) => configureAccess({ cooldown_s }),
+                          1,
+                          1,
+                        )}
+                        {field(
+                          'Aging credit',
+                          access.aging ?? 0.5,
+                          (aging) => configureAccess({ aging }),
+                          0.1,
+                        )}
+                      </>
+                    )}
+                    {access.admission && access.admission !== 'arrival' && (
                       <label>
                         Waiting policy
                         <select
@@ -539,6 +592,174 @@ export default function Editor() {
                       parking_positions under access.
                     </small>
                   </>
+                )}
+                {finite && (
+                  <details>
+                    <summary>Fleet intelligence</summary>
+                    <label>
+                      Allocation
+                      <select
+                        value={
+                          cfg.optimize
+                            ? 'weighted'
+                            : (layout.policy ?? 'nearest')
+                        }
+                        onChange={(e) =>
+                          change({
+                            ...layout,
+                            policy:
+                              e.target.value === 'weighted'
+                                ? 'nearest'
+                                : e.target.value,
+                            strategy: {
+                              ...cfg,
+                              optimize: e.target.value === 'weighted',
+                            },
+                          })
+                        }
+                      >
+                        {['fifo', 'nearest', 'batch', 'weighted'].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {cfg.optimize && (
+                      <details>
+                        <summary>Relative objective weights</summary>
+                        {Object.entries(weights).map(([k, v]) => (
+                          <div key={k}>
+                            {field(k, v, (n) =>
+                              tune({ weights: { ...weights, [k]: n } }),
+                            )}
+                          </div>
+                        ))}
+                        {field(
+                          'Solver limit (ms)',
+                          cfg.solver_ms ?? 100,
+                          (solver_ms) => tune({ solver_ms }),
+                          0,
+                          1,
+                        )}
+                      </details>
+                    )}
+                    <label>
+                      Routing
+                      <select
+                        value={cfg.routing ?? 'legacy'}
+                        onChange={(e) => tune({ routing: e.target.value })}
+                      >
+                        {[
+                          'legacy',
+                          'distance',
+                          'time',
+                          'traffic',
+                          'reservation',
+                          'energy',
+                        ].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {field('Wait cost', cfg.wait_price ?? 1, (wait_price) =>
+                      tune({ wait_price }),
+                    )}
+                    {field(
+                      'Energy cost',
+                      cfg.energy_price ?? 0,
+                      (energy_price) => tune({ energy_price }),
+                    )}
+                    <label>
+                      Coordination
+                      <select
+                        value={cfg.coordination ?? 'aged'}
+                        onChange={(e) => tune({ coordination: e.target.value })}
+                      >
+                        {['aged', 'rotate', 'urgent'].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Charging
+                      <select
+                        value={
+                          cfg.predictive
+                            ? 'predictive'
+                            : (layout.charging ?? 'fixed')
+                        }
+                        onChange={(e) =>
+                          change({
+                            ...layout,
+                            charging:
+                              e.target.value === 'opportunity'
+                                ? 'opportunity'
+                                : 'fixed',
+                            strategy: {
+                              ...cfg,
+                              predictive: e.target.value === 'predictive',
+                            },
+                          })
+                        }
+                      >
+                        {['fixed', 'opportunity', 'predictive'].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {field(
+                      'Charge threshold',
+                      layout.threshold ?? 0.25,
+                      (threshold) => change({ ...layout, threshold }),
+                      0,
+                      0.05,
+                    )}
+                    {field(
+                      'Opportunity level',
+                      layout.opportunity ?? 0.7,
+                      (opportunity) => change({ ...layout, opportunity }),
+                      0,
+                      0.05,
+                    )}
+                    <label>
+                      Parking selection
+                      <select
+                        value={cfg.smart_parking ? 'forecast' : 'standard'}
+                        onChange={(e) =>
+                          tune({ smart_parking: e.target.value === 'forecast' })
+                        }
+                      >
+                        <option>standard</option>
+                        <option>forecast</option>
+                      </select>
+                    </label>
+                    <label>
+                      Active fleet
+                      <select
+                        value={cfg.dynamic ? 'dynamic' : 'all'}
+                        onChange={(e) =>
+                          tune({ dynamic: e.target.value === 'dynamic' })
+                        }
+                      >
+                        <option>all</option>
+                        <option>dynamic</option>
+                      </select>
+                    </label>
+                    {field(
+                      'Minimum available',
+                      cfg.minimum ?? 1,
+                      (minimum) => tune({ minimum }),
+                      1,
+                      1,
+                    )}
+                    {cfg.dynamic &&
+                      field(
+                        'Active limit',
+                        cfg.maximum ?? 100,
+                        (maximum) => tune({ maximum }),
+                        1,
+                        1,
+                      )}
+                  </details>
                 )}
                 {layout.aisles.map((aisle, index) => (
                   <div key={index}>
@@ -829,6 +1050,7 @@ export default function Editor() {
                     </details>
                   </>
                 )}
+                {finite && frame && <Decisions run={run} frame={frame} />}
                 <p>
                   {run.wall_ms.toFixed(0)} ms wall time ·{' '}
                   {run.planning_ms.toFixed(0)} ms planning
