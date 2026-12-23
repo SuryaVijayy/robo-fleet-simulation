@@ -15,3 +15,16 @@ def test_expiration_preserves_sweep_and_progress_renews():
         e.step()
         assert e.table.moves["A"] is original
         assert ("A" in e.access.grants) == (mode == "progress")
+
+
+def test_surplus_parks_off_route():
+    from .test_capacity import pair
+
+    s = pair(
+        orders=[],
+        strategy={"dynamic": True, "smart_parking": True},
+        access={"parking_positions": [[4, 6], [4, 2]]},
+    )
+    e = Engine(s, True).run()
+    assert len(e.active) == 1 and e.bots["B"].cell == (4, 6)
+    assert not any(f["collisions"] for f in e.frames)

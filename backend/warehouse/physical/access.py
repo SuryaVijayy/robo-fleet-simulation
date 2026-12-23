@@ -115,7 +115,44 @@ class Access:
                     return True
         return False
 
+    def rank(self, e, r, spots):
+        targets = [j.pickup for j in e.queue.values()] or e.s.demand.pickups
+
+        def score(b):
+            traffic = sum(
+                dist(b, x) < 2
+                for x in (*e.table.positions.values(), *self.queue.values())
+            )
+            return (
+                dist(r.cell, b)
+                + 4 * traffic
+                + min((dist(b, p) for p in targets), default=0)
+            )
+
+        return sorted(spots, key=score)
+
     def park(self, e, r):
+        if e.s.strategy.smart_parking and self.policy.parking_positions:
+            from shapely.geometry import LineString
+
+            obstructs = any(
+                bot.goal()
+                and bot.cell != bot.goal()
+                and LineString([bot.cell, bot.goal()]).distance(e.table.regions[r.id])
+                < 0.6
+                for bot in e.bots.values()
+                if bot != r
+            )
+            if r.cell not in self.policy.parking_positions and (
+                r.id not in e.active or obstructs or r.cell in e.ports
+            ):
+                return (
+                    "parking"
+                    if self.relocate(
+                        e, r, self.rank(e, r, self.policy.parking_positions), "parking"
+                    )
+                    else "park_blocked"
+                )
         if self.policy.parking == "stay" or r.cell not in e.ports:
             return None
         choices = self.policy.parking_positions
@@ -139,7 +176,11 @@ class Access:
             spots = self.policy.waiting_positions
             if r.cell in spots:
                 return "staged"
-            choices = sorted(spots, key=lambda b: (dist(b, r.goal()), dist(b, r.cell)))
+            choices = (
+                self.rank(e, r, spots)
+                if e.s.strategy.smart_parking
+                else sorted(spots, key=lambda b: (dist(b, r.goal()), dist(b, r.cell)))
+            )
             return (
                 "staging"
                 if self.relocate(e, r, choices, "staging")

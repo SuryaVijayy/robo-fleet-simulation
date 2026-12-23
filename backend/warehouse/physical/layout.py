@@ -142,7 +142,15 @@ class AccessPolicy(Spec):
     parking_positions: list[Point] = Field(default_factory=list, max_length=100)
 
 
+class Strategy(Spec):
+    dynamic: bool = False
+    minimum: int = Field(default=1, ge=1, le=100)
+    maximum: int = Field(default=100, ge=1, le=100)
+    smart_parking: bool = False
+
+
 class Layout(Scenario):
+    strategy: Strategy = Field(default_factory=Strategy)
     access: AccessPolicy = Field(default_factory=AccessPolicy)
     version: Literal[4, 5] = 4
     substeps: int = Field(default=5, ge=1, le=50)
@@ -191,6 +199,8 @@ class Layout(Scenario):
         for item in [*self.zones, *self.aisles, *self.closures]:
             if not boundary.covers(item.polygon()):
                 raise ValueError("Zone, closure or aisle extends beyond the floor")
+        if self.strategy.minimum > min(len(self.robots), self.strategy.maximum):
+            raise ValueError("Invalid operational fleet bounds")
         policy = self.access
         if policy != AccessPolicy() and all(
             u.profile.motion == "ideal" for u in self.robots

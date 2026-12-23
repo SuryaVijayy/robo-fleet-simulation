@@ -89,7 +89,28 @@ class KineticEngine(PhysicalEngine):
             yaw is None or not changed(self.table.headings[r.id], yaw)
         )
 
+    def dispatch_available(self, r):
+        return super().dispatch_available(r) and r.id in self.active
+
     def dispatch(self):
+        cfg = self.s.strategy
+        self.active = set(self.bots)
+        if cfg.dynamic:
+            busy = {r.id for r in self.bots.values() if r.job}
+            n = min(cfg.maximum, max(cfg.minimum, len(busy) + len(self.queue)))
+            targets = {o.pickup for o in self.queue.values()}
+            free = sorted(
+                (
+                    r
+                    for r in self.bots.values()
+                    if not (r.down or r.job or r.pool or r.id in self.table.moves)
+                ),
+                key=lambda r: (
+                    min((dist(r.cell, p) for p in targets), default=0),
+                    r.id,
+                ),
+            )
+            self.active = busy | {r.id for r in free[: max(0, n - len(busy))]}
         if self.access.dynamic:
             self.access.tick(self)
         super().dispatch()
@@ -355,6 +376,7 @@ class KineticEngine(PhysicalEngine):
                     row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
             rows[r.id] = row
             frame["robots"].append(row)
+        frame["active"] = sorted(self.active)
         frame["grants"] = [
             {
                 "robot": rid,
