@@ -27,3 +27,22 @@ def test_roster_and_safety():
     for f in e.frames:
         assert len(f["active"]) <= 2 and len(f["robots"]) == 64 and not f["collisions"]
         assert all(not r["task"] or r["id"] in f["active"] for r in f["robots"])
+
+
+def test_checkpoint(tmp_path):
+    from warehouse.lab.runner import Batch, execute
+
+    b = Batch(
+        cases={
+            "ok": {"fleet": 6, "observe": 3, "warm": 0, "drain": 0},
+            "bad": {"fleet": 201},
+        },
+        retries=1,
+    )
+    (tmp_path / "cancel").touch()
+    assert execute(b, tmp_path) == []
+    (tmp_path / "cancel").unlink()
+    results = execute(b, tmp_path)
+    assert sorted(r["attempts"] for r in results) == [1, 2]
+    assert sum("error" in r for r in results) == 1
+    assert execute(b, tmp_path) == results
