@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Point } from '../api'
-import type { Clearance, Frame, Layout } from './model'
-import { vertices } from './model'
+import type { Clearance, Frame, Layout, Sample } from './model'
+import { vertices, poseAt } from './model'
 export type Tool =
   | 'select'
   | 'shelf'
@@ -12,6 +12,8 @@ export type Tool =
   | 'aisle'
   | 'pan'
 type Props = {
+  history: Sample[]
+  focused: number
   layout: Layout
   frame?: Frame
   clearance?: Clearance
@@ -37,6 +39,8 @@ function inside(vertices: Point[], [x, y]: Point) {
 }
 export default function Canvas({
   layout,
+  history,
+  focused,
   frame,
   clearance,
   time,
@@ -186,11 +190,51 @@ export default function Canvas({
               ),
             )
           : 0
-      const [x, y] = [
+      const sample = poseAt(r?.samples, time)
+      const [x, y] = sample?.xy ?? [
         src[0] + (end[0] - src[0]) * frac,
         src[1] + (end[1] - src[1]) * frac,
       ]
-      if (r?.path.length) {
+      if (sample && i === focused) {
+        ctx.beginPath()
+        for (const point of history) ctx.lineTo(...point.xy)
+        ctx.strokeStyle = '#008078'
+        ctx.lineWidth = 3 / scale
+        ctx.stroke()
+        if (sample.v > 0 || sample.omega !== 0) {
+          const radius =
+            p.footprint === 'circle'
+              ? Math.max(p.width_m, p.length_m) / 2 + p.clearance
+              : Math.hypot(
+                  p.width_m / 2 + p.clearance,
+                  p.length_m / 2 + p.clearance,
+                )
+          ctx.save()
+          ctx.lineCap = 'round'
+          ctx.strokeStyle = '#f28b2645'
+          ctx.lineWidth = 2 * radius
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          ctx.lineTo(...sample.stop)
+          ctx.stroke()
+          ctx.translate(...sample.stop)
+          ctx.rotate(sample.stop_yaw)
+          ctx.strokeStyle = '#c25700'
+          ctx.lineWidth = 2 / scale
+          ctx.beginPath()
+          if (p.footprint === 'circle') ctx.arc(0, 0, radius, 0, 2 * Math.PI)
+          else
+            ctx.rect(
+              -p.length_m / 2 - p.clearance,
+              -p.width_m / 2 - p.clearance,
+              p.length_m + 2 * p.clearance,
+              p.width_m + 2 * p.clearance,
+            )
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+      if (r?.path.length && !sample?.braking && !sample?.down) {
         ctx.strokeStyle = '#326af280'
         ctx.lineWidth = 2 / scale
         ctx.setLineDash([5 / scale, 4 / scale])
@@ -202,7 +246,7 @@ export default function Canvas({
       }
       ctx.save()
       ctx.translate(x, y)
-      ctx.rotate(r?.heading ?? b.heading)
+      ctx.rotate(sample?.yaw ?? r?.heading ?? b.heading)
       const blocked = r?.state.includes('blocked')
       const body = (margin: number) => {
         ctx.beginPath()
@@ -226,7 +270,11 @@ export default function Canvas({
       ctx.fillStyle = blocked ? '#e490214e' : '#286ff335'
       body(p.clearance)
       ctx.fillStyle =
-        r?.state === 'failed' ? '#be3434' : blocked ? '#9b590c' : '#245dde'
+        sample?.down || r?.state === 'failed'
+          ? '#be3434'
+          : blocked
+            ? '#9b590c'
+            : '#245dde'
       body(0)
       ctx.strokeStyle = 'white'
       ctx.lineWidth = 2 / scale
@@ -236,9 +284,13 @@ export default function Canvas({
       ctx.stroke()
       ctx.restore()
       ctx.fillStyle = '#14283b'
-      ctx.font = 'bold ' + 13 / scale + 'px sans-serif'
+      ctx.font = 'bold ' + 16 / scale + 'px sans-serif'
       ctx.textAlign = 'left'
-      ctx.fillText(b.id, x + 0.28, y + 0.45)
+      const labelX = x + Math.max(p.length_m, p.width_m) / 2 + p.clearance + 0.1
+      ctx.strokeStyle = '#ffffff'
+      ctx.lineWidth = 3 / scale
+      ctx.strokeText(b.id, labelX, y + 0.12)
+      ctx.fillText(b.id, labelX, y + 0.12)
     }
     if (tool === 'polygon' && draft.length)
       polygon(pointer ? [...draft, pointer] : draft, '#326af240', '#3276e8')
@@ -253,6 +305,8 @@ export default function Canvas({
     ctx.restore()
   }, [
     layout,
+    history,
+    focused,
     frame,
     time,
     tool,

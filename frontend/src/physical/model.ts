@@ -7,7 +7,36 @@ export type Structure = {
   vertices?: Point[]
 }
 type Station = { cells: Point[]; capacity: number }
-type Profile = {
+export type Drive = 'ideal' | 'omni' | 'differential'
+export type Sample = {
+  t: number
+  xy: Point
+  yaw: number
+  v: number
+  a: number
+  omega: number
+  stop: Point
+  stop_yaw: number
+  down: boolean
+  braking: boolean
+  progress: number
+}
+export const parameters = [
+  ['reverse_m_s', 'Reverse (m/s)', 0.65],
+  ['accel_m_s2', 'Acceleration (m/s²)', 0.8],
+  ['brake_m_s2', 'Braking (m/s²)', 1],
+  ['yaw_rad_s', 'Yaw rate (rad/s)', 1.6],
+  ['yaw_accel_rad_s2', 'Yaw accel. (rad/s²)', 2],
+  ['track_m', 'Track width (m)', 0.5],
+  ['loaded_factor', 'Full-load limit ratio', 0.8],
+  ['variability', 'Speed uncertainty', 0.1],
+  ['emergency_factor', 'Emergency brake factor', 1],
+] as const
+export type Profile = Partial<
+  Record<(typeof parameters)[number][0], number>
+> & {
+  motion?: Drive
+  failure_mode?: 'lock' | 'brake'
   model: string
   footprint: 'circle' | 'rectangle'
   width_m: number
@@ -16,6 +45,9 @@ type Profile = {
   speed_m_s: number
 }
 export type Layout = {
+  substeps?: number
+  reservation?: 'timed' | 'whole'
+  objective?: 'time' | 'energy'
   width: number
   height: number
   resolution: number
@@ -37,6 +69,8 @@ export type Layout = {
 export type Frame = {
   tick: number
   robots: {
+    samples?: Sample[]
+    plan?: { t: number; xy: Point; yaw: number }[]
     id: string
     cell: Point
     end: Point
@@ -89,6 +123,7 @@ export const demo: Layout = {
     cell: cell as Point,
     heading: 0,
     profile: {
+      motion: i === 2 ? 'omni' : 'differential',
       model: i === 2 ? 'Compact' : 'Carrier',
       footprint: i === 2 ? 'circle' : 'rectangle',
       width_m: i === 2 ? 0.6 : 0.75,
@@ -172,4 +207,17 @@ export function download(
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
+// Hold the last observed pose. Never project through a disruption or a stop.
+export function historyAt(frames: Frame[], index: number, time: number) {
+  return frames
+    .slice(Math.max(0, Math.floor(time) - 20), Math.floor(time) + 1)
+    .flatMap((f) => f.robots[index]?.samples ?? [])
+    .filter((s) => s.t <= time && s.t >= time - 20)
+}
+export function poseAt(samples: Sample[] | undefined, time: number) {
+  if (samples)
+    for (let i = samples.length - 1; i >= 0; i--)
+      if (samples[i].t <= time) return samples[i]
 }

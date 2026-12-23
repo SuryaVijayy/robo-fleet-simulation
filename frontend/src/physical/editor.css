@@ -73,3 +73,49 @@
     font-size: 1.3rem;
   }
 }
+.physical .legend {
+  flex-wrap: wrap;
+}
+.physical .telemetry {
+  border-top: 1px solid #dde5ef;
+  padding: 16px;
+  color: #334f68;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.physical .reading,
+.physical .chart div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.physical .charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.physical .chart {
+  color: #235fc7;
+  padding: 12px;
+  background: #f5f8fc;
+  border-radius: 8px;
+}
+.physical .chart.a {
+  color: #006f68;
+}
+.physical .chart svg {
+  width: 100%;
+  height: 62px;
+  display: block;
+  margin: 6px 0;
+}
+.physical .chart small,
+.physical .physical-fields small {
+  color: #53687e;
+  line-height: 1.5;
+}
+.physical .telemetry summary {
+  cursor: pointer;
+}

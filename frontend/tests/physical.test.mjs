@@ -24,3 +24,18 @@ test('layout export retains meter values and editable polygon vertices', () => {
     exported.robots.some((robot) => robot.profile.footprint === 'rectangle'),
   )
 })
+
+import { historyAt, poseAt } from '../src/physical/model.ts'
+test('replay never extrapolates a pose or displays future samples', () => {
+  const samples = [
+    { t: 0, v: 0.5 },
+    { t: 0.35, v: 0 },
+    { t: 0.7, v: 0.1 },
+  ]
+  assert.equal(poseAt(samples, 0.5), samples[1])
+  assert.deepEqual(
+    historyAt([{ robots: [{ samples }] }], 0, 0.5),
+    samples.slice(0, 2),
+  )
+  assert.equal(poseAt(undefined, 1), undefined)
+})

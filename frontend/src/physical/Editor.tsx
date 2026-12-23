@@ -3,7 +3,9 @@ import type { Point } from '../api'
 import { play } from '../playback'
 import Canvas from './Canvas'
 import type { Tool } from './Canvas'
-import { demo, download, request } from './model'
+import Telemetry from './Telemetry'
+import type { Drive, Profile } from './model'
+import { demo, download, request, historyAt, parameters } from './model'
 import type { Clearance, Layout, Run } from './model'
 import './editor.css'
 
@@ -74,6 +76,19 @@ export default function Editor() {
     frame = run?.frames[t]
   const object = layout.obstacles[selected],
     unit = layout.robots[robot]
+  const measured = run?.frames[Math.floor(time) - 1]?.metrics
+  const history = historyAt(run?.frames ?? [], robot, time)
+  const finite = layout.robots.some(
+    (r) => r.profile.motion && r.profile.motion !== 'ideal',
+  )
+  function profile(updates: Partial<Profile>) {
+    change({
+      ...layout,
+      robots: layout.robots.map((r, i) =>
+        i === robot ? { ...r, profile: { ...r.profile, ...updates } } : r,
+      ),
+    })
+  }
   function change(next: Layout) {
     controller.current?.abort()
     loading(false)
@@ -179,7 +194,7 @@ export default function Editor() {
     try {
       if (kind === 'validate') {
         const result = await request<{ layout: Layout; clearance?: Clearance }>(
-          kind + "?robot=" + (importing ? 0 : robot),
+          kind + '?robot=' + (importing ? 0 : robot),
           input,
           c.signal,
         )
@@ -266,9 +281,9 @@ export default function Editor() {
               <div key={key}>
                 {label}
                 <strong>
-                  {frame.metrics[key] === null
+                  {measured?.[key] == null
                     ? '—'
-                    : Number(frame.metrics[key]?.toFixed(2))}
+                    : Number(measured[key]?.toFixed(2))}
                 </strong>
               </div>
             ))}
@@ -316,6 +331,8 @@ export default function Editor() {
             </div>
             <Canvas
               {...{ layout, frame, time, tool, selected, zoom, draft }}
+              history={history}
+              focused={robot}
               clearance={clearance}
               onDraw={run ? () => {} : draw}
               onMove={run ? () => {} : move}
@@ -329,6 +346,13 @@ export default function Editor() {
                 <b>S</b>Workstation
               </span>
               <span>Dashed · Planned route</span>
+              {finite && (
+                <>
+                  <span>Teal · Executed, last 20 s</span>
+                  <span>Orange · Braking envelope</span>
+                  <span>Halo · Safety margin</span>
+                </>
+              )}
               <span>Amber · Blocked</span>
               {clearance && (
                 <span>Shaded · {clearance.robot} clearance samples</span>
@@ -381,6 +405,9 @@ export default function Editor() {
                 </select>
               </div>
             )}
+            {frame && (
+              <Telemetry data={history} time={time} row={frame.robots[robot]} />
+            )}
           </section>
           <aside>
             <section className="controls">
@@ -405,6 +432,47 @@ export default function Editor() {
                   0.1,
                 )}
                 {field('New aisle width (m)', aisleWidth, setWidth, 0.1)}
+                {finite && (
+                  <>
+                    {field(
+                      'Samples / second',
+                      layout.substeps ?? 5,
+                      (substeps) => change({ ...layout, substeps }),
+                      1,
+                      1,
+                    )}
+                    <label>
+                      Route cost
+                      <select
+                        value={layout.objective ?? 'time'}
+                        onChange={(e) =>
+                          change({
+                            ...layout,
+                            objective: e.target.value as 'energy' | 'time',
+                          })
+                        }
+                      >
+                        <option value="time">Time</option>
+                        <option value="energy">Energy</option>
+                      </select>
+                    </label>
+                    <label>
+                      Reservations
+                      <select
+                        value={layout.reservation ?? 'timed'}
+                        onChange={(e) =>
+                          change({
+                            ...layout,
+                            reservation: e.target.value as 'whole' | 'timed',
+                          })
+                        }
+                      >
+                        <option value="timed">Timed sweeps</option>
+                        <option value="whole">Whole sweep</option>
+                      </select>
+                    </label>
+                  </>
+                )}
                 {layout.aisles.map((aisle, index) => (
                   <div key={index}>
                     {field(
@@ -503,7 +571,7 @@ export default function Editor() {
               </div>
             </section>
             <section className="controls">
-              <h2>Robot geometry</h2>
+              <h2>Robot motion</h2>
               <div className="physical-fields">
                 <label>
                   Robot{' '}
@@ -520,6 +588,83 @@ export default function Editor() {
                 </label>
                 {unit && (
                   <>
+                    <label>
+                      Motion model
+                      <select
+                        value={unit.profile.motion ?? 'ideal'}
+                        onChange={(e) =>
+                          profile({ motion: e.target.value as Drive })
+                        }
+                      >
+                        <option value="ideal">Ideal</option>
+                        <option value="omni">Omnidirectional</option>
+                        <option value="differential">Differential</option>
+                      </select>
+                    </label>
+                    <small>
+                      {unit.profile.motion === 'differential'
+                        ? 'Forward, reverse and pivot only. No lateral travel.'
+                        : unit.profile.motion === 'omni'
+                          ? 'Translation and rotation can overlap.'
+                          : 'Constant speed and instant heading changes.'}
+                    </small>
+                    {field(
+                      'Initial yaw (rad)',
+                      unit.heading,
+                      (heading) =>
+                        change({
+                          ...layout,
+                          robots: layout.robots.map((r, i) =>
+                            i === robot ? { ...r, heading } : r,
+                          ),
+                        }),
+                      -6.29,
+                      0.01,
+                    )}
+                    {field(
+                      'Forward (m/s)',
+                      unit.profile.speed_m_s,
+                      (v) => profile({ speed_m_s: v }),
+                      0.01,
+                      0.05,
+                    )}
+                    {unit.profile.motion && unit.profile.motion !== 'ideal' && (
+                      <>
+                        {parameters
+                          .filter(
+                            ([key]) =>
+                              key !== 'track_m' ||
+                              unit.profile.motion === 'differential',
+                          )
+                          .map(([key, label, value]) => (
+                            <div key={key}>
+                              {field(
+                                label,
+                                unit.profile[key] ?? value,
+                                (v) => profile({ [key]: v }),
+                                key === 'variability' ? 0 : 0.01,
+                                0.01,
+                              )}
+                            </div>
+                          ))}
+                        <label>
+                          Failure response
+                          <select
+                            value={unit.profile.failure_mode ?? 'brake'}
+                            onChange={(e) =>
+                              profile({
+                                failure_mode: e.target.value as
+                                  | 'brake'
+                                  | 'lock',
+                              })
+                            }
+                          >
+                            <option value="brake">Brake</option>
+                            <option value="lock">Lock instantly</option>
+                          </select>
+                        </label>
+                      </>
+                    )}
                     <label>
                       Footprint{' '}
                       <select
@@ -612,7 +757,7 @@ export default function Editor() {
                   <summary>Events through displayed second</summary>
                   <ol>
                     {run.events
-                      .filter((e) => e.tick <= t + 1)
+                      .filter((e) => e.tick <= time)
                       .slice(-150)
                       .reverse()
                       .map((e, i) => (
