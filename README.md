@@ -28,6 +28,10 @@ Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://1
 
 ## Phase 2 fleet orchestration
 
+[Scaling study for 16, 32, 64 and 100 robots](benchmarks/SCALING.md) · [Raw measurements](benchmarks/scale.csv)
+
+Choose **Configure → Robots** for a generated fleet, or enter a custom roster in the JSON editor. Each robot needs a distinct open cell. The default floor has 304 open cells. For stress testing, the benchmark releases 100 jobs at once. The ordinary interactive generator staggers releases.
+
 Open [fleet mode](http://127.0.0.1:5173/?mode=fleet) after starting both servers. The default preview uses four robots, 20 orders, FIFO and seed 42. Click Configure to change them. Generated orders arrive in groups of five every ten ticks. The explicit JSON editor accepts the inputs object from an exported experiment, including shelf cells, robot starts, order IDs, release ticks and both endpoints. The generated form uses the standard layout.
 
 Select a robot from the roster or map. The dashed line shows the selected order's recorded future route. Solid trails show recent travel. P and D mark pickup and delivery. A yellow tag indicates a loaded robot. Playback speed and scrubbing only select recorded frames. Reset rewinds. Cancel during planning discards the response. The server can still finish its bounded computation. Final results & exports provides a full JSON experiment and separate run, robot and task CSVs.
@@ -63,9 +67,9 @@ For a simpler empty-floor run use `Engine(generate(size=4, count=20, policy="bat
 
 ### Interpreting fleet results
 
-- Use 1–16 robots, 1–100 orders and 1–1,000 simulated intervals. The clock begins at zero. Arrival marks a robot completed for one snapshot before it becomes available for reassignment. A frame's action describes the preceding interval. Its state includes dispatch at the current tick. Pickup and drop-off take no additional ticks.
+- Use 1–100 robots, bounded by available floor cells, 1–100 orders and 1–1,000 simulated intervals. The clock begins at zero. Arrival marks a robot completed for one snapshot before it becomes available for reassignment. A frame's action describes the preceding interval. Its state includes dispatch at the current tick. Pickup and drop-off take no additional ticks.
 - FIFO selects the longest-idle eligible robot. Nearest uses shelf-aware distance to the oldest eligible pickup. Batch uses min-cost maximum matching on all released work. Only the current static pickup cost is optimized.
-- Each tick begins with stationary holds. Prioritized space-time A* replaces them with validated reservations, then the engine verifies simultaneous moves. The horizon starts at 16 and can grow to 32. Each search has 10,000 expansions and the run has two million. Waits count toward utilization for assigned robots. Utilization is busy robot-ticks divided by all available robot-ticks.
+- Each tick begins with stationary holds. Prioritized space-time A* replaces them with validated reservations, then the engine verifies simultaneous moves. The horizon starts at 16 and can grow to 32. Each search allows 10,000 expansions for up to 16 robots and 300 above that. The run has two million. A safe partial route can be used at the search limit. Waits count toward utilization for assigned robots. Utilization is busy robot-ticks divided by all available robot-ticks.
 - The detector tracks one immediate distance-reducing blocker per waiting robot. A cycle lasting three ticks or eight ticks without progress triggers up to three eight-tick recovery rounds. The last round tries a free adjacent yielding cell. This local heuristic can miss cycles or flag long detours. Frozen robots keep occupying their cells. Prioritized planning is incomplete and offers no global optimality guarantee.
 - Inspect stop reason and unfinished orders together. A disconnected order can fail even when the run finishes. Stalled or limited runs preserve unfinished work. Undefined metrics are null. Throughput counts delivered orders per tick. P95 uses nearest rank. Time and distance use logical ticks and cell moves.
 
