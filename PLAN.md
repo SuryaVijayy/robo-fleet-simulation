@@ -1,3 +1,18 @@
+# Phase 4 | Physical geometry and continuous-space navigation
+
+Baseline 62d67ae passes all 62 backend tests. Phase 3 measures integer cells, reserves endpoints and uses tick-quantized travel. Phase 4 adds a separate physical layout, planner, geometric reservation table and operations engine adapter. Retain the earlier API routes and screens and reuse policy, demand, reliability, resource and reporting logic. Use meters, radians and seconds with the renderer applying a separate viewport transform.
+
+1. Validate versioned physical JSON, simple polygons, station berths, aisle widths and directional and access rules.
+2. Implement circle and oriented rectangle collision queries and swept clearance. Use a single geometry dependency for polygon predicates. Reject touching safety envelopes and audit committed motion.
+3. Implement direct visibility and sampled any-angle A* with Euclidean costs, bounded expansions and collision-checked shortcuts. Cache static paths and geometry by footprint. Expose the existing grid planner through the comparison interface. Report resolution-dependent failures without claiming global optimality.
+4. Plug physical motion into the stochastic clock, including continuous advancement at tick boundaries, true travel duration, fractional energy debit, active trajectory reservations, stops at failure positions, and safe retry or rerouting. Continue to report deadlocks and outstanding work.
+5. Add a separate physical layout editor with validation, JSON round trips, physical scale, view navigation and replay. Keep configuration and rendering in separate modules.
+6. Run targeted and prior regression tests. Benchmark matched grid and physical workloads plus narrow and wide aisles and resolution controls. Document algorithms, design alternatives, timing and memory methodology, and verified limitations.
+
+For conservative coordination hold the swept envelope over the overlap of motion intervals and reserve the destination afterward. Include enough protection for a robot that can stop anywhere on its committed edge. Rotation has no simulated duration. Check the entire rotation envelope before translating. This can prevent feasible turns or traffic combinations.
+
+---
+
 # Phase 3 | Stochastic operational modeling
 
 **Implemented.** See [operational model](docs/OPERATIONS.md), [decision log](docs/DECISIONS.md) and [validation results](benchmarks/OPERATIONS.md). Browser QA remains unverified.
