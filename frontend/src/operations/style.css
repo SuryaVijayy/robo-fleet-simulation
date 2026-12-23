@@ -1,0 +1,78 @@
+.ops .rosterlist button {
+  grid-template-columns: 26px 1fr 0.65fr 1.65fr;
+  overflow-wrap: anywhere;
+}
+.ops .task button,
+.ops dialog button,
+.ops .downloads {
+  margin-top: 12px;
+}
+.ops .task button {
+  width: 100%;
+}
+.ops .metricrow {
+  display: flex;
+  justify-content: space-between;
+  text-transform: capitalize;
+  border-bottom: 1px solid #edf0f5;
+  padding: 5px;
+}
+.ops .comparison {
+  padding: 18px;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+.ops .comparison button,
+.ops .comparison select {
+  margin-left: auto;
+}
+.ops table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 12px auto;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.ops td,
+.ops th {
+  padding: 8px;
+  border-bottom: 1px solid #dde4ee;
+}
+.ops dialog {
+  max-height: 88vh;
+  overflow: auto;
+}
+.ops dialog input:not([type]) {
+  margin-left: auto;
+  width: 55%;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.ops dialog small {
+  display: block;
+}
+.ops canvas {
+  cursor: default;
+}
+.ops .actions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+}
+@media (max-width: 500px) {
+  .ops .heading {
+    gap: 6px;
+  }
+  .ops .heading button {
+    padding: 8px;
+    font-size: 0.85rem;
+  }
+  .ops .strip div {
+    font-size: 0.72rem;
+  }
+  .bar .switch {
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+}

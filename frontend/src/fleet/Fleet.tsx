@@ -109,6 +109,9 @@ export default function Fleet() {
           </svg>
           <strong>RoboFleet</strong>
           <span>Warehouse simulator</span>
+          <a className="switch" href="?mode=operations">
+            Operations
+          </a>
           <a className="switch" href="?mode=single">
             Single robot
           </a>

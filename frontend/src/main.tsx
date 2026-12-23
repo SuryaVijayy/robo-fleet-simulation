@@ -1,3 +1,4 @@
+import Operations from './operations/Operations'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import Fleet from './fleet/Fleet'
@@ -7,6 +8,8 @@ import './fleet/fleet.css'
 createRoot(document.getElementById('root')!).render(
   new URLSearchParams(location.search).get('mode') === 'single' ? (
     <App />
+  ) : new URLSearchParams(location.search).get('mode') === 'operations' ? (
+    <Operations />
   ) : (
     <Fleet />
   ),

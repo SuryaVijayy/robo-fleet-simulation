@@ -325,7 +325,8 @@ class Engine:
             robots=[],
             charging_queue=sum(len(p.queue) for p in self.chargers),
         )
-        for r in self.bots.values():
+        for unit in self.s.robots:
+            r = self.bots[unit.id]
             before = r.wh
             p = r.p
             move = self.table.moves.get(r.id)
