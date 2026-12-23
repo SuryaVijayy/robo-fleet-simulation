@@ -43,6 +43,9 @@ class Traffic:
             u.id: self.shapes[u.id].footprint(u.cell, u.heading) for u in units
         }
         self.blockers = {}
+        self.last_conflicts = ()
+        self.last_reason = None
+        self.journal = None
         self.bounds = {rid: area.bounds for rid, area in self.regions.items()}
         for rid, area in self.regions.items():
             if not floor.free(area, self.shapes[rid].model):
@@ -60,6 +63,8 @@ class Traffic:
                 yield other
 
     def reserve(self, rid, destination, t, speed):
+        self.last_conflicts = ()
+        self.last_reason = None
         a = self.positions[rid]
         if a == destination or rid in self.moves:
             return False
@@ -70,24 +75,66 @@ class Traffic:
             a, destination, t, t + dist(a, destination) / speed, heading
         )
         if not self.floor.segment(shape, a, destination, heading, prior):
+            self.last_reason = "static_geometry"
             return False
         region = shape.sweep(a, destination, heading)
         if shape.kind == "rectangle" and changed(prior, heading):
             region = unary_union([region, turn_envelope(shape, a)])
         if self.floor.closed(region, t, trajectory.due):
+            self.last_reason = "closure"
             return False
         blockers = set(self.conflicts(rid, region))
         if blockers:
             self.blockers.setdefault(rid, set()).update(blockers)
+            self.last_reason = "reservation"
+            self.last_conflicts = tuple(
+                self.conflict_record(other, region, t, trajectory.due)
+                for other in sorted(blockers)
+            )
             return False
         self.moves[rid] = trajectory
         self.headings[rid] = heading
         self.regions[rid] = region
         self.bounds[rid] = region.bounds
+        if self.journal is not None:
+            self.journal.append(
+                {
+                    "event": "created",
+                    "robot": rid,
+                    "start": t,
+                    "end": trajectory.due,
+                    "origin": a,
+                    "destination": destination,
+                    "heading": heading,
+                }
+            )
         return True
 
-    def cancel(self, rid):
-        self.moves.pop(rid, None)
+    def conflict_record(self, other, region, start, end):
+        move = self.moves.get(other)
+        if move:
+            destination = self.shapes[other].footprint(move.end, move.heading)
+            clears = not region.intersects(destination)
+            return {
+                "robot": other,
+                "start": max(start, move.began),
+                "end": min(end, move.due),
+                "expires": move.due if clears else None,
+            }
+        return {"robot": other, "start": start, "end": end, "expires": None}
+
+    def cancel(self, rid, when=None, *, expired=False):
+        move = self.moves.pop(rid, None)
+        if move and self.journal is not None:
+            self.journal.append(
+                {
+                    "event": "expired" if expired else "invalidated",
+                    "robot": rid,
+                    "start": move.began,
+                    "end": move.due if when is None else when,
+                    "scheduled_end": move.due,
+                }
+            )
         self.regions[rid] = self.shapes[rid].footprint(
             self.positions[rid], self.headings[rid]
         )
@@ -98,7 +145,7 @@ class Traffic:
         p = trajectory.at(t)
         self.positions[rid] = p
         if t >= trajectory.due:
-            self.cancel(rid)
+            self.cancel(rid, t, expired=True)
         else:
             self.regions[rid] = self.shapes[rid].sweep(
                 p, trajectory.end, trajectory.heading

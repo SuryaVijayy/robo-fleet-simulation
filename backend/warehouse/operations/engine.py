@@ -68,7 +68,9 @@ class Engine:
         return costs
 
     def charger_cost(self, r, goal, origin=None):
-        return self.roads.distance(goal).get(origin or r.cell, inf) * self.energy.step(r.p)
+        return self.roads.distance(goal).get(origin or r.cell, inf) * self.energy.step(
+            r.p
+        )
 
     def advance_move(self, r, move, row):
         if move.due == self.t + 1:
@@ -93,6 +95,9 @@ class Engine:
         if r.cell in self.services:
             self.services[r.cell].release(r.id)
 
+    def cancel_move(self, r):
+        self.table.cancel(r.id)
+
     def failure(self, r):
         if r.down:
             if self.t < r.down:
@@ -104,7 +109,7 @@ class Engine:
         r.down = self.t + r.clock.repair()
         self.log("failure", r, r.job, f"repair due {r.down}")
         if r.id in self.table.moves:
-            self.table.cancel(r.id)
+            self.cancel_move(r)
             self.log("reservation_cancelled", r, r.job)
         self.release(r)
         if not r.loaded:
@@ -128,7 +133,13 @@ class Engine:
         for i, pool in enumerate(self.chargers):
             d = min(self.charger_cost(r, c) for c in pool.spec.cells)
             if d < inf and d <= r.wh + 1e-8:
-                choices.append((min(self.distance_to(r, c) for c in pool.spec.cells), len(pool.queue) + len(pool.grants), i))
+                choices.append(
+                    (
+                        min(self.distance_to(r, c) for c in pool.spec.cells),
+                        len(pool.queue) + len(pool.grants),
+                        i,
+                    )
+                )
         if not choices:
             raise RuntimeError("Energy invariant lost")
         r.pool = self.chargers[min(choices)[2]]
@@ -215,7 +226,7 @@ class Engine:
                     (
                         (d, p)
                         for d, p in ds
-                        if d < inf and self.charger_cost(r,p) <= r.wh + 1e-8
+                        if d < inf and self.charger_cost(r, p) <= r.wh + 1e-8
                     ),
                     default=(0, None),
                 )[1]

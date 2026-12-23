@@ -41,15 +41,18 @@ class PhysicalEnergy:
 
 
 class Engine(Operations):
-    def __init__(self, s, check_clearance=False):
+    def __init__(self, s, check_clearance=False, *, diagnostics=False):
         self.check_clearance = check_clearance
         self.planning_ms = 0.0
         self.plans = Counter()
         self.blocked_steps = 0
         self.clearance = None
         self.paths = {}
+        self.diagnostics = [] if diagnostics else None
+        self.replans = 0
         super().__init__(s)
         self.validate_stations()
+        self.table.journal = self.diagnostics
 
     def setup_navigation(self, s):
         self.planner = AnyAngle(s, limit=400)
@@ -117,7 +120,9 @@ class Engine(Operations):
         p = r.p
         shape = self.table.shapes[r.id]
         heading = self.table.headings[r.id]
+        self.replans += 1
         plan = self.route(r.cell, goal, shape, heading)
+        self.trace(r, "plan", goal=goal, route=plan.points, outcome=plan.status)
         self.paths[r.id] = plan.points
         if not plan.points or len(plan.points) < 2:
             self.blocked_steps += 1
@@ -138,7 +143,7 @@ class Engine(Operations):
                 need < inf and r.wh + 1e-8 >= need + dist(a, b) / speed * p.move_wh_s
             ):
                 continue
-            if self.table.reserve(r.id, b, self.t, speed):
+            if self.try_reserve(r, b, speed):
                 self.paths[r.id] = (
                     (a, b, *plan.points[1:]) if b != waypoint else plan.points
                 )
@@ -147,6 +152,37 @@ class Engine(Operations):
                 return True
         self.blocked_steps += 1
         return False
+
+    def cancel_move(self, r):
+        self.table.cancel(r.id, self.t)
+
+    def trace(self, r, event, **details):
+        if self.diagnostics is not None:
+            self.diagnostics.append(
+                {
+                    "tick": self.t,
+                    "event": event,
+                    "robot": r.id,
+                    "position": r.cell,
+                    "heading": self.table.headings[r.id],
+                    "task": r.job.id if r.job else None,
+                    "loaded": r.loaded,
+                    "wait": r.wait,
+                    **details,
+                }
+            )
+
+    def try_reserve(self, r, destination, speed):
+        accepted = self.table.reserve(r.id, destination, self.t, speed)
+        self.trace(
+            r,
+            "intent",
+            destination=destination,
+            accepted=accepted,
+            reason=self.table.last_reason,
+            conflicts=self.table.last_conflicts,
+        )
+        return accepted
 
     def advance_move(self, r, move, row):
         end = min(self.t + 1, move.due)

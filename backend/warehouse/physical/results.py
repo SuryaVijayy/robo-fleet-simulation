@@ -7,19 +7,23 @@ from .engine import Engine
 from .layout import Layout
 
 
-def run(layout, *, check_clearance=False):
+def run(layout, *, check_clearance=False, diagnostics=False):
     start = perf_counter()
-    engine = Engine(layout, check_clearance=check_clearance).run()
+    engine = Engine(
+        layout, check_clearance=check_clearance, diagnostics=diagnostics
+    ).run()
     final = dict(metrics(engine))
     # Wall-clock values stay outside the deterministic trace.
     diagnostics = {
         "failed_plans": engine.plans["unreachable"] + engine.plans["budget"],
         "bounded_plans": engine.plans["budget"],
         "blocked_steps": engine.blocked_steps,
+        "replans": engine.replans,
         "min_envelope_clearance_m": engine.clearance,
     }
     final.update(diagnostics)
     return {
+        **({"diagnostics": engine.diagnostics} if diagnostics else {}),
         "version": "4.0",
         "inputs": layout.model_dump(mode="json"),
         "orders": [o.model_dump() for o in engine.orders],
