@@ -1,3 +1,16 @@
+# Operational capacity and congestion validation before Phase 6
+
+Preserve b6d7a17 as the historical control. No changes to drive physics, stopping bounds or collision tolerances. Retain the legacy access policy by default. Validate and commit each gate independently.
+
+1. **C1 — Diagnosis and measurement.** Reproduce the original 0.85 m and 2.4 m aisles. Measure arrivals, actual service, capacity utilization, station access and mutually exclusive delay categories. Define warm-up, observation and censored drain statistics. Check job conservation and boundary conventions on hand-computed traces.
+2. **C2 — Resource access.** Add deterministic admission before travel, explicit staging and idle clearance. Preserve exact order coordinates, shared station capacities, energy reserves and all trajectory checks. Verify zero-service endpoints, contention, leases, faults and legitimate waits. Compare admission alone, parking alone and combined controls.
+3. **C3 — Compute.** Profile planner, geometry, budget, reservations, audit and trace costs. Optimize repeated pure work only after measuring it. Compare traces and safety results to the archived control.
+4. **C4 — Experiments and report.** Compare identical order streams across revisions. Sweep offered load below and above the observed throughput plateau with independent seeds, a warm-up and an arrival-free drain. Report paired effects, intervals, censoring and queue histories. Vary capacity and placement separately. Test 6, 16, 32, 64 and 100 finite robots under two densities. Publish reproducible curves and raw measurements. Short scale trials describe computational feasibility only.
+
+Initial control reproduced the wide-aisle regression. Both layouts have shared endpoints but no service pools or handling time. Loaded R0 yielded at 12 s and returning R1 entered a cycle at 20 s. A profile of the wide case attributed 0.162 of 0.248 s inclusive time to sweep envelopes. Do not infer general capacity from one trace.
+
+---
+
 # Phase 5 | Robot kinematics and trajectory planning
 
 **Implemented and validated through 5.7.** See the [motion architecture](docs/KINEMATICS.md) and [63-run report](benchmarks/kinematics/README.md). Wide-aisle contention, backlog and finite-search limitations remain open.
