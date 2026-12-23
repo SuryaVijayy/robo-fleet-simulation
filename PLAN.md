@@ -1,3 +1,19 @@
+# Phase 5 | Robot kinematics and trajectory planning
+
+Preserve 10c701941dda3517721207d544ab8746b3e74b14 as the coordination control and 24478ce as the physical control. Keep the existing all-ideal execution path and layout imports. Use explicit profile selection to opt into finite dynamics. No external solver or rendering physics. Validate and commit in this order.
+
+1. **5.1 Motion** — SI state and limits, payload derating, independent translation and yaw for omni, signed longitudinal differential travel and zero-radius pivots. Reject unsupported positive steering radii. Verify validation, projection and braking.
+2. **5.2 Timing** — Piecewise analytical rest-to-rest profiles, coalesce compatible legs, stop at direction changes, evaluate at fractional times and generate emergency stops. Test distances, limits, turns, continuity and convergence.
+3. **5.3 Planning** — Reuse cached geometry and extend with bounded heading-state search and time or Wh scoring. Test reverse, posture-sensitive passage, start and goal yaw and turning clearance. Geometric reachability alone is insufficient.
+4. **5.4 Safety** — Index future sweeps, refine overlapping pairs in time using conservative interval bounds including stopping distances, hold endpoints, retain whole-sweep fallback. Invalidate dependent reservations on interruption. Test crossings, following, exceptions, failure and braking between samples.
+5. **5.5 Operations** — Connect to dispatch, charging, seeded variability, fractional disruptions, energy estimates and the existing wait graph, bounded recovery and leases. Test deterministic replay, actual stop occupancy, feasible escapes, demand, resources and previous modes.
+6. **5.6 Replay** — Edit models and limits in the physical editor, render server samples, timing, executed history and stop envelopes. Test frontend and build.
+7. **5.7 Evidence** — Compare the two historical revisions with matched scenarios and longer independent replications. Publish inputs, driver, operational, safety and compute metrics, model equations, risks, regressions and next steps. Re-run all suites before release.
+
+Risks include conservative false blocks, missed paths at finite search budgets, larger traces, delayed service at decision boundaries and uncalibrated power coefficients. Require collision-free validation fixtures, deterministic non-timing results and explicit undefined statistics for empty samples. Neither optimal routing, universal recovery nor certified robot safety is assumed.
+
+---
+
 # Phase 4 coordination reliability
 
 The pre-Phase-5 control milestone adds [progress-based recovery, reservation diagnostics and matched benchmarking](benchmarks/coordination/README.md). The physical motion model remains holonomic.
