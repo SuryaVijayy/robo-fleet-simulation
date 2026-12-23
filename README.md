@@ -2,6 +2,10 @@
 
 An Industrial Engineering project for studying robot navigation in a warehouse. Phase 1 asks how many moves a single robot needs to reach a destination with fixed shelving. A Python simulation computes the route. React and HTML Canvas replay it.
 
+## Phase 7 experiment workspace
+
+Open [Experiments](http://127.0.0.1:5173/?mode=experiments) after starting both services. Configure paired trials, monitor workers, compare results and download compact records. See the [runner guide](docs/EXPERIMENTS.md), [engineering report](docs/SCALABILITY.md) and [raw studies](benchmarks/scale7). The generator accepts 200 physical robots. The strongest results use only two dispatch slots.
+
 ## Phase 6 fleet intelligence
 
 Use physical operations with finite drives to compare dispatch, routing, workstation leases, parking and charging. The [policy guide](docs/INTELLIGENCE.md) covers configuration and limitations. The [engineering report](docs/INTELLIGENCE_RESULTS.md) compares 430 runs against commit `96cbb6c`. Policies remain opt-in.

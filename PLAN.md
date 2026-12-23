@@ -1,5 +1,7 @@
 # Phase 7 | Large-scale simulation and operational scalability
 
+Implemented and evaluated. See the [engineering report](docs/SCALABILITY.md) and [experiment guide](docs/EXPERIMENTS.md). The original dense case remains operationally constrained.
+
 Preserve 5fd4d53 and historical data. Keep physical motion, braking, geometric admission and independent audit intact. Existing physical replay and other modes remain defaults.
 
 1. Reproduce 64/100 dense cases before intervention. Inspect blocking edges, connectivity proxies, idle occupancy, queues, recovery and lease churn. Compare matched counterfactuals. A failed bounded search is inconclusive.
