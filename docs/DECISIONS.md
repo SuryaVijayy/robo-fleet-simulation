@@ -24,3 +24,17 @@ See [model assumptions and formulas](OPERATIONS.md) and [observations](../benchm
 | Bounded visibility and sampled any-angle search | A full configuration-space graph over rotations is larger and difficult to reuse across profiles. Sampled fallback and aisle portals accept exact endpoints with predictable search bounds. |
 | Sweep ownership through each active leg | Relative-motion windows could admit more crossing combinations. The conservative envelope permits arbitrary failure stops and excludes crossings when safe temporal separation cannot be established. |
 | Local random streams and serial replications | Every decision remains traceable to one clock. More throughput from parallel trials would add infrastructure without improving simulation behavior. |
+
+# Phase 5 engineering decisions
+
+| Decision | Consequence |
+| --- | --- |
+| Retain the all-ideal engine and archive controls by Git revision | Old layouts retain their clock and routing behavior. Finite and ideal results differ in dispatch, segment length, speed distribution and energy as well as acceleration. |
+| Analytical ramps with a common fractional event clock | Results avoid Euler drift. The model assumes instantaneous acceleration changes and waits until an integer tick for new work. |
+| Direction-constrained connectors before bounded lattice search | Most short legs avoid a full search. Pivot disks, discrete headings and first feasible geometry can exclude better routes. Positive steering radii require additional primitives. |
+| Time subdivision with braking reach and a conservative fallback | Time-separated traffic may share space. A stopped robot can trigger multiple dependent stops. Exact observation and immediate braking are assumptions. |
+| Exclusive recovery commitments for finite drives | A blocker outside a dependency cycle can still be under lease. Protecting it from a second group prevents overwriting the first outcome. Recovery remains bounded. |
+| Motion-aware assignment and energy reserves | Dispatch considers job duration or Wh and static charger access. Costs exclude future traffic. Coefficients require calibration. |
+| Backend sample replay and charts | The trace supports standalone analysis. Finer sampling increases memory, serialization cost and rendering work. |
+
+See [equations and limitations](KINEMATICS.md) and the [controlled study](../benchmarks/kinematics/README.md).

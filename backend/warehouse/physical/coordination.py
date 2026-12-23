@@ -62,7 +62,8 @@ class Maneuver:
 
 
 class Coordinator:
-    def __init__(self):
+    def __init__(self, *, exclusive=False):
+        self.exclusive = exclusive
         self.progress = {}
         self.edge_since = {}
         self.attempts = defaultdict(int)
@@ -183,7 +184,9 @@ class Coordinator:
                 del self.lease[rid]
 
     def participants(self):
-        return {rid for m in self.lease.values() for rid in m.group}
+        return {rid for m in self.lease.values() for rid in m.group} | (
+            set(self.lease) if self.exclusive else set()
+        )
 
     def recover(self, engine, groups, blockers):
         busy = self.participants()
@@ -231,6 +234,9 @@ class Coordinator:
                     f"try {self.attempts[key]} with {','.join(candidates)}",
                 )
                 for bid in candidates:
+                    # A cycle may also depend on a blocker outside its SCC.
+                    if self.exclusive and bid in busy:
+                        continue
                     other = engine.bots[bid]
                     if (
                         other.down
@@ -249,6 +255,8 @@ class Coordinator:
                             group,
                         )
                         busy.update(group)
+                        if self.exclusive:
+                            busy.add(bid)
                         engine.log(
                             "recovery_committed",
                             other,

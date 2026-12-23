@@ -74,3 +74,17 @@ def test_brake_during_each_phase():
         assert halt.sample(halt.due).speed == halt.sample(halt.due).omega == 0
         assert halt.end[0] <= 10.000001
         assert halt.end == move.sample(t).stop(move.limits).xy
+
+
+def test_pivot_does_not_bill_linear_work():
+    from warehouse.physical.trajectory import leg
+
+    p = PhysicalProfile(motion="differential", brake_wh_v2=40)
+    m = leg(p, (0, 0), (0, 0), 0, pi / 2)
+    assert m.energy(p, 0) == pytest.approx(
+        p.idle_wh_s * m.duration + p.rotation_wh_rad * pi / 2
+    )
+    straight = leg(p, (0, 0), (6, 0), 0, 0)
+    assert straight.energy(p, 0) == pytest.approx(
+        6 * p.translation_wh_m + p.accel_wh_v2 + 40 + p.idle_wh_s * straight.duration
+    )

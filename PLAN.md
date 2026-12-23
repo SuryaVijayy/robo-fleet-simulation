@@ -1,5 +1,7 @@
 # Phase 5 | Robot kinematics and trajectory planning
 
+**Implemented and validated through 5.7.** See the [motion architecture](docs/KINEMATICS.md) and [63-run report](benchmarks/kinematics/README.md). Wide-aisle contention, backlog and finite-search limitations remain open.
+
 Preserve 10c701941dda3517721207d544ab8746b3e74b14 as the coordination control and 24478ce as the physical control. Keep the existing all-ideal execution path and layout imports. Use explicit profile selection to opt into finite dynamics. No external solver or rendering physics. Validate and commit in this order.
 
 1. **5.1 Motion** — SI state and limits, payload derating, independent translation and yaw for omni, signed longitudinal differential travel and zero-radius pivots. Reject unsupported positive steering radii. Verify validation, projection and braking.

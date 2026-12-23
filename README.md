@@ -26,6 +26,12 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://127.0.0.1:8000/docs). Vite proxies /api to FastAPI on port 8000. A hosted frontend would need a corresponding proxy to a running Python backend. The static build alone cannot compute routes.
 
+## Phase 5 kinematics
+
+Open [Physical warehouse](http://127.0.0.1:5173/?mode=physical) and choose Simulate, then Play. Select a robot to inspect measured speed, acceleration, heading, braking and the timed segment. The demo mixes differential and omnidirectional units. Set every robot to Ideal for the original constant-speed coordination mode.
+
+See the [motion architecture and equations](docs/KINEMATICS.md), [engineering report and measurements](benchmarks/kinematics/README.md) and [mixed-fleet example](benchmarks/kinematics/example.json). The safety bounds are for simulation only.
+
 ## Phase 4 physical warehouse
 
 Open the [physical layout editor](http://127.0.0.1:5173/?mode=physical) to draw or import layouts, check robot clearance and replay meter-based motion. See the [geometry model and headless workflow](docs/PHYSICAL.md), [engineering decisions](docs/DECISIONS.md) and [grid comparison and sensitivity results](benchmarks/PHYSICAL.md).

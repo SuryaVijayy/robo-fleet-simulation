@@ -3,7 +3,6 @@
 from math import dist, inf
 from time import perf_counter
 
-from ..operations.resources import drain
 from .budget import Budget, mass, terminal
 from .engine import PhysicalEngine
 from .geometry import changed
@@ -18,6 +17,7 @@ from .trajectory import leg
 class KineticEngine(PhysicalEngine):
     def setup_navigation(self, s):
         self.planner = AnyAngle(s, limit=400)
+        self.coordinator.exclusive = True
         self.lattice = Lattice(self.planner, s.objective)
         self.energy = Budget(self, s)
         self.table = TimedTraffic(self.planner.floor, s)
@@ -338,15 +338,12 @@ class KineticEngine(PhysicalEngine):
                     row["samples"].append(self.sample(self.bots[rid]))
         for rid, row in rows.items():
             r = self.bots[rid]
-            if rid in active and not r.down and row["motion_s"] < 1:
-                r.wh = (
-                    drain(r.p, r.wh, False, self.reserve(r, r.cell))
-                    if row["motion_s"] == 0
-                    else max(
-                        min(r.wh, self.reserve(r, r.cell)),
-                        r.wh - (1 - row["motion_s"]) * r.p.idle_wh_s,
+            if rid in active and not r.down and rid not in self.table.moves:
+                idle = max(0, 1 - row["motion_s"])
+                if idle > 1e-10:
+                    r.wh = max(
+                        min(r.wh, self.reserve(r, r.cell)), r.wh - idle * r.p.idle_wh_s
                     )
-                )
             if rid not in active and not r.down:
                 self.operate(r, None, row)
             row.update(energy=max(0, row["wh"] - r.wh), after_wh=r.wh, end=r.cell)

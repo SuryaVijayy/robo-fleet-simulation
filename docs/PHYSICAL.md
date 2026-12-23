@@ -1,3 +1,5 @@
+The following describes the all-ideal control. See [Phase 5 architecture](KINEMATICS.md) for finite motion, timed reservations and recovery.
+
 # Phase 4 | Physical navigation model
 
 Open the [physical warehouse editor](http://127.0.0.1:5173/?mode=physical) with the local frontend and API running. Use Rectangle or Polygon to create obstacles. Select an obstacle to move, resize a rectangle or delete it. Use the Aisle tool from entrance to exit and configure the width in meters. The two long sides are physical barriers and both ends are open. Workstation and Charger place single-server berths. Use JSON for exact polygon vertices, temporary closures, access zones, grouped station capacities and order endpoints. A layout import is validated before it replaces the current design.

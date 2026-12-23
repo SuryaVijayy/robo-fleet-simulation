@@ -17,7 +17,9 @@ class Ramp:
 
     @classmethod
     def build(cls, length, cap, accel, brake, ideal=False):
-        if ideal or not length:
+        if not length:
+            return cls(0, 0, 0, 0, 0)
+        if ideal:
             return cls(length, cap, 0, length / cap, 0)
         peak = min(cap, sqrt(2 * length / (1 / accel + 1 / brake)))
         up, down = peak / accel, peak / brake

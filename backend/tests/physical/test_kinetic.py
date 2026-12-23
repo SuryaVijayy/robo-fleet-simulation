@@ -113,3 +113,57 @@ def test_energy_and_assignment_are_motion_aware():
     r = run(s)
     assert next(e for e in r["events"] if e["kind"] == "assigned")["robot"] == "fast"
     assert r["metrics"]["completed"] == 1
+
+
+@pytest.mark.parametrize("at", [0.35, 1.95, 4.25, 9.4])
+def test_disruption_restarts_from_actual_pose(at):
+    data = run(single(heading=pi / 2, failure_times_s=[at]))
+    assert data["metrics"]["completed"] == 1
+    assert data["metrics"]["invalidations"] == 1
+    samples = [s for f in data["frames"] for s in f["robots"][0]["samples"]]
+    interrupted = next(s for s in samples if s["t"] == at and s["down"])
+    stopped = next(s for s in samples if s["t"] > at and s["down"] and not s["braking"])
+    assert stopped["xy"] == pytest.approx(interrupted["stop"])
+    assert stopped["yaw"] == pytest.approx(interrupted["stop_yaw"])
+
+
+def test_all_ideal_still_uses_original_engine():
+    s = Layout.model_validate_json(FIXTURE.read_text())
+    r = run(s)
+    assert r["version"] == "4.0" and r["metrics"]["completed"] == 3
+    assert r["metrics"]["replans"] == 4
+
+
+def test_external_blocker_cannot_be_recruited_twice():
+    from types import SimpleNamespace
+
+    from warehouse.physical.coordination import Coordinator
+
+    c = Coordinator(exclusive=True)
+    bots = {
+        rid: SimpleNamespace(
+            id=rid,
+            cell=(1, 2),
+            goal=lambda: (5, 6),
+            wait=1,
+            down=0,
+            job=None,
+            loaded=False,
+            service=None,
+            pool=None,
+        )
+        for rid in "ABCDE"
+    }
+    engine = SimpleNamespace(
+        bots=bots,
+        t=0,
+        table=SimpleNamespace(moves={}),
+        log=lambda *a: None,
+        retreat=lambda *a: True,
+    )
+    c.recover(engine, [("A", "B"), ("C", "D")], {"A": {"E"}, "C": {"E"}})
+    assert c.lease["E"].leader == "A"
+    assert "E" in c.participants()
+    engine.t = 6
+    c.recover(engine, [("C", "D")], {"C": {"E"}})
+    assert c.lease["E"].leader == "A"

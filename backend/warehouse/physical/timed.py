@@ -2,6 +2,7 @@
 
 from shapely.ops import unary_union
 
+from .geometry import changed
 from .lattice import fits
 from .traffic import Traffic, turn_envelope
 
@@ -54,12 +55,20 @@ class TimedTraffic(Traffic):
         if (
             rid in self.moves
             or m.start != self.positions[rid]
+            or (
+                self.profiles[rid].motion != "ideal"
+                and changed(m.initial.yaw, self.headings[rid])
+            )
             or not fits(self.floor, shape, m)
         ):
             self.last_reason = "static_geometry"
             return False
         region = envelope(shape, m, m.began, m.due)
-        if self.profiles[rid].motion == "ideal" and shape.kind == "rectangle":
+        if (
+            self.profiles[rid].motion == "ideal"
+            and shape.kind == "rectangle"
+            and changed(self.headings[rid], m.heading)
+        ):
             region = unary_union([region, turn_envelope(shape, m.start)])
             if not self.floor.free(region, shape.model):
                 self.last_reason = "static_geometry"
