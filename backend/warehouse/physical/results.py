@@ -1,0 +1,28 @@
+from time import perf_counter
+
+from ..operations.results import metrics
+from .engine import Engine
+
+
+def run(layout, *, check_clearance=False):
+    start = perf_counter()
+    engine = Engine(layout, check_clearance=check_clearance).run()
+    final = metrics(engine)
+    # Wall-clock values stay outside the deterministic trace.
+    diagnostics = {
+        "failed_plans": engine.plans["unreachable"] + engine.plans["budget"],
+        "bounded_plans": engine.plans["budget"],
+        "blocked_steps": engine.blocked_steps,
+        "min_envelope_clearance_m": engine.clearance,
+    }
+    final.update(diagnostics)
+    return {
+        "version": "4.0",
+        "inputs": layout.model_dump(mode="json"),
+        "orders": [o.model_dump() for o in engine.orders],
+        "frames": engine.frames,
+        "events": engine.events,
+        "metrics": final,
+        "planning_ms": engine.planning_ms,
+        "wall_ms": (perf_counter() - start) * 1000,
+    }

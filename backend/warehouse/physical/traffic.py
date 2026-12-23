@@ -1,0 +1,119 @@
+"""Reserve a spatial sweep for the life of a traversal. After arrival hold its footprint."""
+
+from dataclasses import dataclass
+from math import dist
+
+from shapely import STRtree
+from shapely.ops import unary_union
+
+from .geometry import Shape, angle, changed
+
+
+@dataclass(frozen=True)
+class Trajectory:
+    start: tuple
+    end: tuple
+    began: float
+    due: float
+    heading: float
+
+    def at(self, t):
+        if t >= self.due:
+            return self.end
+        u = max(0, (t - self.began) / (self.due - self.began))
+        return tuple(a + (b - a) * u for a, b in zip(self.start, self.end))
+
+
+def turn_envelope(shape, at):
+    radius = (
+        (shape.width / 2 + shape.clearance) ** 2
+        + (shape.length / 2 + shape.clearance) ** 2
+    ) ** 0.5
+    return Shape("circle", 0, 2 * radius, 0, shape.model).rotation(at)
+
+
+class Traffic:
+    def __init__(self, floor, units):
+        self.floor = floor
+        self.shapes = {u.id: Shape.from_profile(u.profile) for u in units}
+        self.headings = {u.id: u.heading for u in units}
+        self.moves = {}
+        self.positions = {u.id: u.cell for u in units}
+        self.regions = {
+            u.id: self.shapes[u.id].footprint(u.cell, u.heading) for u in units
+        }
+        self.blockers = {}
+        self.bounds = {rid: area.bounds for rid, area in self.regions.items()}
+        for rid, area in self.regions.items():
+            if not floor.free(area, self.shapes[rid].model):
+                raise ValueError(f"{rid} spawn footprint violates floor clearance")
+            if any(self.conflicts(rid, area)):
+                raise ValueError(f"{rid} overlaps another robot at spawn")
+
+    def conflicts(self, rid, region):
+        a, b, c, d = region.bounds
+        for other, occupied in self.regions.items():
+            if other == rid:
+                continue
+            x, y, u, v = self.bounds[other]
+            if c >= x and u >= a and d >= y and v >= b and region.intersects(occupied):
+                yield other
+
+    def reserve(self, rid, destination, t, speed):
+        a = self.positions[rid]
+        if a == destination or rid in self.moves:
+            return False
+        shape = self.shapes[rid]
+        heading = angle(a, destination)
+        prior = self.headings[rid]
+        trajectory = Trajectory(
+            a, destination, t, t + dist(a, destination) / speed, heading
+        )
+        if not self.floor.segment(shape, a, destination, heading, prior):
+            return False
+        region = shape.sweep(a, destination, heading)
+        if shape.kind == "rectangle" and changed(prior, heading):
+            region = unary_union([region, turn_envelope(shape, a)])
+        if self.floor.closed(region, t, trajectory.due):
+            return False
+        blockers = set(self.conflicts(rid, region))
+        if blockers:
+            self.blockers.setdefault(rid, set()).update(blockers)
+            return False
+        self.moves[rid] = trajectory
+        self.headings[rid] = heading
+        self.regions[rid] = region
+        self.bounds[rid] = region.bounds
+        return True
+
+    def cancel(self, rid):
+        self.moves.pop(rid, None)
+        self.regions[rid] = self.shapes[rid].footprint(
+            self.positions[rid], self.headings[rid]
+        )
+        self.bounds[rid] = self.regions[rid].bounds
+
+    def advance(self, rid, t):
+        trajectory = self.moves[rid]
+        p = trajectory.at(t)
+        self.positions[rid] = p
+        if t >= trajectory.due:
+            self.cancel(rid)
+        else:
+            self.regions[rid] = self.shapes[rid].sweep(
+                p, trajectory.end, trajectory.heading
+            )
+            self.bounds[rid] = self.regions[rid].bounds
+        return p
+
+
+def audit(regions):
+    """Independent pair check and minimum distance of safety envelopes."""
+    if len(regions) < 2:
+        return 0, None
+    tree = STRtree(regions)
+    conflicts = sum(i < j for i, j in tree.query(regions, predicate="intersects").T)
+    # For each robot, exclude itself from its search. Audit is optional at runtime.
+    _, distances = tree.query_nearest(regions, exclusive=True, return_distance=True)
+    clearance = 0.0 if conflicts else float(min(distances))
+    return conflicts, clearance

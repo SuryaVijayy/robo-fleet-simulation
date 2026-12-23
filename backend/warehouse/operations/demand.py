@@ -9,7 +9,7 @@ def stream(seed, *names):
     return Random(repr((seed, *names)))
 
 
-def orders(s):
+def orders(s, *, locations=None, order_type=Order):
     if s.orders is not None:
         return sorted(s.orders, key=lambda o: (o.release, o.id))
     d = s.demand
@@ -17,7 +17,7 @@ def orders(s):
     endpoints = stream(s.seed, "locations")
     priority = stream(s.seed, "priority")
     service = stream(s.seed, "service")
-    floor = [
+    floor = locations if locations is not None else [
         (x, y)
         for y in range(s.height)
         for x in range(s.width)
@@ -41,7 +41,7 @@ def orders(s):
                     "More than 1,000 generated orders. Reduce rate or horizon."
                 )
             result.append(
-                Order(
+                order_type(
                     id=f"O{len(result) + 1:04}",
                     release=int(t),
                     pickup=endpoints.choice(d.pickups or floor),

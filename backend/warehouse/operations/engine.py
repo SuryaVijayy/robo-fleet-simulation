@@ -32,9 +32,7 @@ class Robot:
 class Engine:
     def __init__(self, s):
         self.s = s
-        self.roads = Roads(s)
-        self.energy = Energy(self.roads)
-        self.table = Reservations(self.roads, s.robots)
+        self.setup_navigation(s)
         self.bots = {u.id: Robot(s, u) for u in sorted(s.robots, key=lambda r: r.id)}
         self.chargers = [Pool(spec) for spec in s.chargers]
         self.services = {}
@@ -45,7 +43,7 @@ class Engine:
         for r in self.bots.values():
             if r.wh < self.energy.need(r.p, r.cell):
                 raise ValueError(f"{r.id} cannot initially reach a charger")
-        self.orders = orders(s)
+        self.orders = self.make_orders()
         self.queue = {}
         self.delivered = {}
         self.events = []
@@ -54,6 +52,28 @@ class Engine:
 
         self.seen = set()
         self.jams = set()
+
+    def setup_navigation(self, s):
+        self.roads = Roads(s)
+        self.energy = Energy(self.roads)
+        self.table = Reservations(self.roads, s.robots)
+
+    def make_orders(self):
+        return orders(self.s)
+
+    def distance_to(self, r, goal):
+        return self.roads.distance(goal).get(r.cell, inf)
+
+    def matching_costs(self, costs):
+        return costs
+
+    def charger_cost(self, r, goal, origin=None):
+        return self.roads.distance(goal).get(origin or r.cell, inf) * self.energy.step(r.p)
+
+    def advance_move(self, r, move, row):
+        if move.due == self.t + 1:
+            r.cell = self.table.finish(r.id, self.t + 1)
+            r.wh = max(0, r.wh - (move.due - move.began) * r.p.move_wh_s)
 
     def log(self, kind, r=None, job=None, detail=""):
         self.events.append(
@@ -100,16 +120,15 @@ class Engine:
 
     def reserve(self, r, cell):
         if r.pool and r.goal() is not None:
-            return self.roads.distance(r.goal()).get(cell, inf) * self.energy.step(r.p)
+            return self.charger_cost(r, r.goal(), cell)
         return self.energy.need(r.p, cell, r.job, r.loaded, r.service)
 
     def request_charge(self, r):
         choices = []
         for i, pool in enumerate(self.chargers):
-            distances = self.roads.distance
-            d = min(distances(c).get(r.cell, inf) for c in pool.spec.cells)
-            if d < inf and d * self.energy.step(r.p) <= r.wh + 1e-8:
-                choices.append((d, len(pool.queue) + len(pool.grants), i))
+            d = min(self.charger_cost(r, c) for c in pool.spec.cells)
+            if d < inf and d <= r.wh + 1e-8:
+                choices.append((min(self.distance_to(r, c) for c in pool.spec.cells), len(pool.queue) + len(pool.grants), i))
         if not choices:
             raise RuntimeError("Energy invariant lost")
         r.pool = self.chargers[min(choices)[2]]
@@ -137,7 +156,7 @@ class Engine:
                 for o in group:
                     need = self.energy.need(r.p, r.cell, o)
                     ok = o.kg <= r.p.payload_kg and need <= r.wh
-                    row.append(self.roads.distance(o.pickup)[r.cell] if ok else None)
+                    row.append(self.distance_to(r, o.pickup) if ok else None)
                     if not ok and (r.id, o.id) not in self.seen:
                         self.seen.add((r.id, o.id))
                         self.log(
@@ -148,7 +167,7 @@ class Engine:
                         )
                 costs.append(row)
             if self.s.policy == "batch":
-                selected = match(costs)
+                selected = match(self.matching_costs(costs))
             else:
                 selected = []
                 unused = set(range(len(idle)))
@@ -191,12 +210,12 @@ class Engine:
 
             def choose(i, cells):
                 r = self.bots[i]
-                ds = [(self.roads.distance(p).get(r.cell, inf), p) for p in cells]
+                ds = [(self.distance_to(r, p), p) for p in cells]
                 return min(
                     (
                         (d, p)
                         for d, p in ds
-                        if d < inf and d * self.energy.step(r.p) <= r.wh + 1e-8
+                        if d < inf and self.charger_cost(r,p) <= r.wh + 1e-8
                     ),
                     default=(0, None),
                 )[1]
@@ -360,9 +379,7 @@ class Engine:
                 if r.job or move:
                     r.clock.remaining -= 1
                 if move:
-                    if move.due == self.t + 1:
-                        r.cell = self.table.finish(r.id, self.t + 1)
-                        r.wh = max(0, r.wh - (move.due - move.began) * p.move_wh_s)
+                    self.advance_move(r, move, row)
                 elif r.state in ("loading", "unloading"):
                     r.service -= 1
                     r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))

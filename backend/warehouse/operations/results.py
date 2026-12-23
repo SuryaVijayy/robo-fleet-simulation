@@ -32,14 +32,14 @@ def metrics(engine):
             stats[row["state"]] += 1
             stats["energy"] += row["energy"]
             stats["busy"] += int(row["task"] is not None and row["state"] != "failed")
-            stats["travel"] += int(row["cell"] != row["end"])
+            stats["travel"] += row.get("distance_m", int(row["cell"] != row["end"]) * s.cell_m)
             stats["operating"] += int(
                 (row["task"] is not None or row["move"] is not None)
                 and row["state"] != "failed"
             )
             for cell in {row["cell"], row["move"]} - {None}:
                 occupied[cell] += 1
-        stats["conflicts"] += sum(v * (v - 1) // 2 for v in occupied.values())
+        stats["conflicts"] += f.get("collisions", sum(v * (v - 1) // 2 for v in occupied.values()))
         total = n * elapsed
         count = len(durations)
         stats["qsum"] += f["charging_queue"]
@@ -55,7 +55,7 @@ def metrics(engine):
             "median_s": median(durations) if count else None,
             "p95_s": sorted(durations)[ceil(0.95 * count) - 1] if count else None,
             "utilization": stats["busy"] / total,
-            "distance_m": stats["travel"] * s.cell_m,
+            "distance_m": stats["travel"],
             "energy_wh": stats["energy"],
             "wh_per_order": stats["energy"] / count if count else None,
             "charge_queue": f["charging_queue"],
@@ -149,7 +149,7 @@ def estimate(values):
     }
 
 
-def batch(b):
+def batch(b, runner=run):
     if len(set(b.seeds)) != len(b.seeds):
         raise ValueError("Seeds must be distinct")
     rows = []
@@ -157,7 +157,7 @@ def batch(b):
     for name, s in b.scenarios.items():
         group = []
         for seed in b.seeds:
-            data = run(s.model_copy(update={"seed": seed}))
+            data = runner(s.model_copy(update={"seed": seed}))
             group.append(
                 dict(
                     scenario=name,
