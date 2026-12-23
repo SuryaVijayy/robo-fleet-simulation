@@ -166,6 +166,7 @@ class Weights(Spec):
 
 
 class Strategy(Spec):
+    roster: bool = False
     weights: Weights = Field(default_factory=Weights)
     coordination: Literal["aged", "rotate", "urgent"] = "aged"
     predictive: bool = False

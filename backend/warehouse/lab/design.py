@@ -126,7 +126,7 @@ def build(d: Design):
             "load": [2, 2],
             "unload": [2, 2],
         },
-        strategy={"dynamic": True, "maximum": d.active, **d.strategy},
+        strategy={"roster": True, "maximum": d.active, **d.strategy},
         access={
             "admission": "scheduled",
             "parking": "clear",

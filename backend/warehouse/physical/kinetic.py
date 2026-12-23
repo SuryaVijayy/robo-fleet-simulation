@@ -149,7 +149,21 @@ class KineticEngine(PhysicalEngine):
         if cfg.predictive:
             charging.review(self)
         self.active = set(self.bots)
-        if cfg.dynamic:
+        if cfg.roster:
+            # Retain jobs, including failed carriers. Fill open slots from the
+            # configured launch order before drawing on the reserve apron.
+            self.active = {r.id for r in self.bots.values() if r.job}
+            for r in self.bots.values():
+                if len(self.active) >= cfg.maximum:
+                    break
+                if not (
+                    r.down
+                    or r.pool
+                    or r.id in self.coordinator.lease
+                    or r.id in self.table.moves
+                ):
+                    self.active.add(r.id)
+        elif cfg.dynamic:
             busy = {r.id for r in self.bots.values() if r.job}
             n = min(cfg.maximum, max(cfg.minimum, len(busy) + len(self.queue)))
             targets = {o.pickup for o in self.queue.values()}
