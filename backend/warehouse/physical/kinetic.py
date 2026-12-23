@@ -4,6 +4,7 @@ from collections import Counter
 from math import dist, inf
 from time import perf_counter
 
+from . import charging
 from .access import Access
 from .allocation import allocate
 from .budget import Budget, mass, terminal
@@ -91,6 +92,14 @@ class KineticEngine(PhysicalEngine):
         )
 
     def request_charge(self, r):
+        if self.s.strategy.predictive:
+            available = sum(not (u.pool or u.down) for u in self.bots.values())
+            if (
+                r.wh > self.s.threshold * r.p.capacity_wh
+                and available <= self.s.strategy.minimum
+            ):
+                return
+            return charging.choose(self, r)
         if not any(self.charger_cost(r, b) <= r.wh + 1e-8 for b in self.energy.berths):
             self.log("stranded", r, r.job)
             return
@@ -111,6 +120,8 @@ class KineticEngine(PhysicalEngine):
 
     def dispatch(self):
         cfg = self.s.strategy
+        if cfg.predictive:
+            charging.review(self)
         self.active = set(self.bots)
         if cfg.dynamic:
             busy = {r.id for r in self.bots.values() if r.job}
@@ -131,6 +142,8 @@ class KineticEngine(PhysicalEngine):
         if self.access.dynamic:
             self.access.tick(self)
         super().dispatch()
+        if cfg.predictive:
+            charging.stagger(self)
         if self.access.policy.admission != "arrival":
             # Existing requests keep their place. On the same tick prefer robots
             # already at the requested port and then the shorter approach.

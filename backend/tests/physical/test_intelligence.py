@@ -56,3 +56,25 @@ def test_solver_fallback_and_battery():
         e = Engine(s)
         e.bots["A"].wh = 0.001
         assert e.optimize(list(e.bots.values()), e.orders) == []
+
+
+def test_stagger_and_ownership():
+    from warehouse.physical.charging import review
+
+    from .test_capacity import pair
+
+    e = Engine(pair(strategy={"predictive": True}, orders=[]))
+    for r in e.bots.values():
+        r.wh = r.p.capacity_wh * 0.5
+    e.step()
+    assert sum(bool(r.pool) for r in e.bots.values()) == 1
+    e = Engine(trip())
+    r = e.bots["A"]
+    r.wh = 0.01
+    r.job = e.orders[0]
+    r.loaded = True
+    review(e)
+    assert r.job
+    r.loaded = False
+    review(e)
+    assert not r.job and e.queue

@@ -144,6 +144,7 @@ class AccessPolicy(Spec):
 
 
 class Strategy(Spec):
+    predictive: bool = False
     optimize: bool = False
     solver_ms: Rate = 100
     batch_limit: int = Field(default=40, ge=1, le=200)
