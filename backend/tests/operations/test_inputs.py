@@ -1,12 +1,15 @@
-import pytest
 from statistics import mean, variance
-from warehouse.operations.model import Scenario
+
+import pytest
+
 from warehouse.operations.demand import orders
+from warehouse.operations.model import Scenario
 
 
 def base(**kw):
     return Scenario.model_validate(
-        dict(robots=[dict(id="A", cell=(0, 0))], chargers=[dict(cells=[(0, 0)])]) | kw
+        {"robots": [{"id": "A", "cell": (0, 0)}], "chargers": [{"cells": [(0, 0)]}]}
+        | kw
     )
 
 
@@ -21,7 +24,7 @@ def test_demand():
     jobs = orders(
         base(
             demand={
-                "spikes": [dict(start=0, end=90, multiplier=0)],
+                "spikes": [{"start": 0, "end": 90, "multiplier": 0}],
                 "pickups": [(0, 0)],
             }
         )

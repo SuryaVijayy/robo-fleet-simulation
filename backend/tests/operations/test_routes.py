@@ -1,13 +1,13 @@
-from warehouse.operations.routing import Reservations, Roads
 from warehouse.operations.model import Scenario
+from warehouse.operations.routing import Reservations, Roads
 
 
 def test_interval_and_cancellation():
     g = Scenario(
-        robots=[dict(id="A", cell=(0, 0)), dict(id="B", cell=(2, 0))],
-        chargers=[dict(cells=[(0, 0)])],
+        robots=[{"id": "A", "cell": (0, 0)}, {"id": "B", "cell": (2, 0)}],
+        chargers=[{"cells": [(0, 0)]}],
         one_way=[((0, 0), (1, 0))],
-        closures=[dict(cell=(1, 0), start=5, end=7)],
+        closures=[{"cell": (1, 0), "start": 5, "end": 7}],
     )
     r = Reservations(Roads(g), g.robots)
     assert r.reserve("A", (0, 0), (1, 0), 0, 3)

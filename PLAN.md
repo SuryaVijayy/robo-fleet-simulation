@@ -1,5 +1,7 @@
 # Phase 3 | Stochastic operational modeling
 
+**Implemented.** See [operational model](docs/OPERATIONS.md), [decision log](docs/DECISIONS.md) and [validation results](benchmarks/OPERATIONS.md). Browser QA remains unverified.
+
 ## Engineering plan
 
 Baseline e68862d has a deterministic tick engine with simultaneous one-cell actions, one task per robot, fixed order waves, no resource dwell and a precomputed browser trace. Phase 2 space-time A* pads tentative routes with stationary holds and rebuilds them every tick. Discarding those holds during a multi-tick move would let another robot claim its destination. The phase 2 metrics assume a single action per tick and no downtime. Its policy inputs omit payload, service and energy. The prior 16-robot validation cap was removed in the scaling study. Verify actual throughput and memory again for the new model.

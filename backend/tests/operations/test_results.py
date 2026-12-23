@@ -1,23 +1,33 @@
 import asyncio
-import httpx
 import json
+
+import httpx
 import pytest
+
 from warehouse.api import app
-from warehouse.operations.results import run, estimate, Batch, batch, save
+from warehouse.operations.results import Batch, batch, estimate, run, save
+
 from .test_inputs import base
 
 
 def test_metrics():
     s = base(
         robots=[
-            dict(
-                id="r",
-                cell=[0, 0],
-                profile=dict(variability=0, mtbf_s=0, move_wh_s=1, idle_wh_s=0.5),
-            )
+            {
+                "id": "r",
+                "cell": [0, 0],
+                "profile": {
+                    "variability": 0,
+                    "mtbf_s": 0,
+                    "move_wh_s": 1,
+                    "idle_wh_s": 0.5,
+                },
+            }
         ],
         ticks=4,
-        orders=[dict(id="a", pickup=[0, 0], delivery=[2, 0], load=1, unload=1)],
+        orders=[
+            {"id": "a", "pickup": [0, 0], "delivery": [2, 0], "load": 1, "unload": 1}
+        ],
     )
     data = run(s)
     m = data["metrics"]
@@ -57,7 +67,8 @@ def test_http():
             response = await client.post("/api/operations/simulate", json=body)
             assert response.json()["metrics"] == run(base(ticks=4))["metrics"]
             response = await client.post(
-                "/api/operations/batch", json=dict(scenarios={"a": body}, seeds=[7, 8])
+                "/api/operations/batch",
+                json={"scenarios": {"a": body}, "seeds": [7, 8]},
             )
             assert len(response.json()["runs"]) == 2
 
@@ -68,18 +79,38 @@ def test_instant_service_and_downtime():
     s = base(
         ticks=5,
         robots=[
-            dict(
-                id="A",
-                cell=(0, 0),
-                failures=[2],
-                profile=dict(mttr_s=2, repair="fixed"),
-            )
+            {
+                "id": "A",
+                "cell": (0, 0),
+                "failures": [2],
+                "profile": {"mttr_s": 2, "repair": "fixed"},
+            }
         ],
         orders=[
-            dict(id="x", pickup=[0, 0], delivery=[0, 0], release=1, load=0, unload=0)
+            {
+                "id": "x",
+                "pickup": [0, 0],
+                "delivery": [0, 0],
+                "release": 1,
+                "load": 0,
+                "unload": 0,
+            }
         ],
     )
     data = run(s)
     assert data["frames"][0]["metrics"]["completed"] == 0
     assert data["frames"][1]["metrics"]["completed"] == 1
     assert data["metrics"]["downtime_s"] == 2 and data["metrics"]["availability"] == 0.6
+
+
+def test_independent_streams_and_non_lexical_ids():
+    s = base(
+        robots=[{"id": "Z", "cell": [0, 0]}, {"id": "A", "cell": [1, 0]}], ticks=80
+    )
+    a = run(s)
+    s.robots[0].profile.speed_m_s = 0.25
+    s.robots[0].profile.mtbf_s = 2
+    b = run(s)
+    assert a["orders"] == b["orders"]
+    assert b["frames"][0]["robots"][0]["id"] == "Z"
+    assert b["metrics"]["collisions"] == 0

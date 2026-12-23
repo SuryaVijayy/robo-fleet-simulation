@@ -1,10 +1,11 @@
 """Single-writer coordinator. Each frame describes the interval starting at its tick."""
 
 from math import inf
-from .routing import Roads, Reservations
-from .resources import Energy, Pool, Reliability, charge, drain
-from .demand import orders, stream, duration
+
 from ..fleet.matching import match
+from .demand import duration, orders, stream
+from .resources import Energy, Pool, Reliability, charge, drain
+from .routing import Reservations, Roads
 
 
 class Robot:
@@ -56,13 +57,13 @@ class Engine:
 
     def log(self, kind, r=None, job=None, detail=""):
         self.events.append(
-            dict(
-                tick=self.t,
-                kind=kind,
-                robot=r.id if r else None,
-                task=job.id if job else None,
-                detail=detail,
-            )
+            {
+                "tick": self.t,
+                "kind": kind,
+                "robot": r.id if r else None,
+                "task": job.id if job else None,
+                "detail": detail,
+            }
         )
 
     def release(self, r):
@@ -219,7 +220,7 @@ class Engine:
         r.service = None
         kind = "delivered" if r.loaded else "picked"
         self.events.append(
-            dict(tick=at, kind=kind, robot=r.id, task=r.job.id, detail="")
+            {"tick": at, "kind": kind, "robot": r.id, "task": r.job.id, "detail": ""}
         )
         if r.loaded:
             self.delivered[r.job.id] = at
@@ -291,7 +292,8 @@ class Engine:
             if r.wait == 8:
                 self.log("stall", r, r.job)
         cycles = set()
-        for i in links:
+        for origin in links:
+            i = origin
             path = []
             while i in links and i not in path:
                 path.append(i)
@@ -319,40 +321,40 @@ class Engine:
             r.state = self.decide(r)
         self.clear_idle()
         self.detect()
-        frame = dict(
-            tick=self.t,
-            queued=len(self.queue),
-            robots=[],
-            charging_queue=sum(len(p.queue) for p in self.chargers),
-        )
+        frame = {
+            "tick": self.t,
+            "queued": len(self.queue),
+            "robots": [],
+            "charging_queue": sum(len(p.queue) for p in self.chargers),
+        }
         for unit in self.s.robots:
             r = self.bots[unit.id]
             before = r.wh
             p = r.p
             move = self.table.moves.get(r.id)
-            row = dict(
-                id=r.id,
-                cell=r.cell,
-                state=r.state,
-                task=r.job.id if r.job else None,
-                loaded=r.loaded,
-                wh=before,
-                move=move.end if move else None,
-                due=move.due if move else None,
-                began=move.began if move else None,
-            )
+            row = {
+                "id": r.id,
+                "cell": r.cell,
+                "state": r.state,
+                "task": r.job.id if r.job else None,
+                "loaded": r.loaded,
+                "wh": before,
+                "move": move.end if move else None,
+                "due": move.due if move else None,
+                "began": move.began if move else None,
+            }
             if r.state == "charging":
                 r.wh = charge(p, r.wh)
                 if r.wh >= p.capacity_wh:
                     self.release(r)
                     self.events.append(
-                        dict(
-                            tick=self.t + 1,
-                            kind="charged",
-                            robot=r.id,
-                            task=None,
-                            detail="",
-                        )
+                        {
+                            "tick": self.t + 1,
+                            "kind": "charged",
+                            "robot": r.id,
+                            "task": None,
+                            "detail": "",
+                        }
                     )
             elif not r.down:
                 if r.job or move:

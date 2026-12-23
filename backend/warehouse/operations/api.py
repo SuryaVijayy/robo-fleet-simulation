@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
+
 from .model import Scenario
-from .results import Batch, batch, run, exports
+from .results import Batch, batch, exports, run
 
 router = APIRouter(prefix="/api/operations")
 

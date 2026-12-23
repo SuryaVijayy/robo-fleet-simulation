@@ -1,5 +1,5 @@
-from warehouse.operations.model import Profile, Unit, Station
-from warehouse.operations.resources import charge, drain, Pool, Reliability
+from warehouse.operations.model import Profile, Station, Unit
+from warehouse.operations.resources import Pool, Reliability, charge, drain
 
 
 def test_charge_and_reserve():

@@ -26,6 +26,15 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 Open [RoboFleet](http://127.0.0.1:5173/) or [FastAPI's interactive API](http://127.0.0.1:8000/docs). Vite proxies /api to FastAPI on port 8000. A hosted frontend would need a corresponding proxy to a running Python backend. The static build alone cannot compute routes.
 
+## Phase 3 stochastic operations
+
+Open [Operations](http://127.0.0.1:5173/?mode=operations) for heterogeneous robots, seeded arrivals, charging, downtime and replicated experiments. Select a robot to edit its model, speed, payload, battery and reliability settings. Use Configure for demand and policies or Batch to compare replications. Physical size is stored as metadata only.
+
+- [Architecture, equations, assumptions, metrics and CLI instructions](docs/OPERATIONS.md)
+- [Engineering decisions](docs/DECISIONS.md)
+- [Phase 3 benchmark and validation](benchmarks/OPERATIONS.md)
+- [Raw observations](benchmarks/operations.csv) and [Monte Carlo summary](benchmarks/operations_summary.csv)
+
 ## Phase 2 fleet orchestration
 
 [Scaling study for 16, 32, 64 and 100 robots](benchmarks/SCALING.md) · [Raw measurements](benchmarks/scale.csv)

@@ -1,5 +1,7 @@
 from typing import Annotated, Literal
+
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+
 from ..fleet.model import MAX_ROBOTS
 
 Cell = tuple[StrictInt, StrictInt]

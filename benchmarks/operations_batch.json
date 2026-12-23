@@ -1,0 +1,162 @@
+{
+  "seeds": [
+    7,
+    42,
+    101
+  ],
+  "scenarios": {
+    "fifo": {
+      "width": 8,
+      "height": 5,
+      "ticks": 120,
+      "robots": [
+        {
+          "id": "A",
+          "cell": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "cell": [
+            7,
+            4
+          ],
+          "profile": {
+            "model": "Express",
+            "speed_m_s": 1.4
+          }
+        }
+      ],
+      "chargers": [
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              7,
+              4
+            ]
+          ],
+          "capacity": 1
+        }
+      ],
+      "demand": {
+        "per_minute": 9,
+        "spikes": [
+          {
+            "start": 30,
+            "end": 50,
+            "multiplier": 2
+          }
+        ]
+      },
+      "policy": "fifo"
+    },
+    "nearest": {
+      "width": 8,
+      "height": 5,
+      "ticks": 120,
+      "robots": [
+        {
+          "id": "A",
+          "cell": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "cell": [
+            7,
+            4
+          ],
+          "profile": {
+            "model": "Express",
+            "speed_m_s": 1.4
+          }
+        }
+      ],
+      "chargers": [
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              7,
+              4
+            ]
+          ],
+          "capacity": 1
+        }
+      ],
+      "demand": {
+        "per_minute": 9,
+        "spikes": [
+          {
+            "start": 30,
+            "end": 50,
+            "multiplier": 2
+          }
+        ]
+      },
+      "policy": "nearest"
+    },
+    "batch": {
+      "width": 8,
+      "height": 5,
+      "ticks": 120,
+      "robots": [
+        {
+          "id": "A",
+          "cell": [
+            0,
+            0
+          ]
+        },
+        {
+          "id": "B",
+          "cell": [
+            7,
+            4
+          ],
+          "profile": {
+            "model": "Express",
+            "speed_m_s": 1.4
+          }
+        }
+      ],
+      "chargers": [
+        {
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              7,
+              4
+            ]
+          ],
+          "capacity": 1
+        }
+      ],
+      "demand": {
+        "per_minute": 9,
+        "spikes": [
+          {
+            "start": 30,
+            "end": 50,
+            "multiplier": 2
+          }
+        ]
+      },
+      "policy": "batch"
+    }
+  }
+}

@@ -1,5 +1,7 @@
+import itertools
 from math import ceil
 from random import Random
+
 from .model import Order
 
 
@@ -25,7 +27,7 @@ def orders(s):
     boundaries = sorted(
         {0, s.ticks} | {t for w in d.spikes for t in (w.start, w.end) if t < s.ticks}
     )
-    for start, end in zip(boundaries, boundaries[1:]):
+    for start, end in itertools.pairwise(boundaries):
         rate = d.per_minute / 60
         for w in d.spikes:
             if w.start <= start < w.end:

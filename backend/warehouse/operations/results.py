@@ -1,13 +1,15 @@
 import json
-from pathlib import Path
 from collections import Counter
-from statistics import mean, median, stdev
 from math import ceil, sqrt
+from pathlib import Path
+from statistics import mean, median, stdev
 from time import perf_counter
+
 from pydantic import Field, StrictInt
+
 from ..fleet.export import csv_text
-from .model import Scenario, Spec
 from .engine import Engine
+from .model import Scenario, Spec
 
 
 def metrics(engine):
@@ -42,37 +44,37 @@ def metrics(engine):
         count = len(durations)
         stats["qsum"] += f["charging_queue"]
         stats["qmax"] = max(stats["qmax"], f["charging_queue"])
-        f["metrics"] = dict(
-            seconds=elapsed,
-            generated=stats["released"],
-            completed=count,
-            outstanding=stats["released"] - count,
-            queued=f["queued"],
-            orders_per_hour=count * 3600 / elapsed,
-            mean_s=mean(durations) if count else None,
-            median_s=median(durations) if count else None,
-            p95_s=sorted(durations)[ceil(0.95 * count) - 1] if count else None,
-            utilization=stats["busy"] / total,
-            distance_m=stats["travel"] * s.cell_m,
-            energy_wh=stats["energy"],
-            wh_per_order=stats["energy"] / count if count else None,
-            charge_queue=f["charging_queue"],
-            mean_charge_queue=stats["qsum"] / elapsed,
-            peak_charge_queue=stats["qmax"],
-            charge_wait_s=stats["charge_queue"],
-            charging_s=stats["charging"],
-            service_wait_s=stats["service_queue"],
-            failures=stats["failure"],
-            failures_per_operating_hour=stats["failure"] * 3600 / stats["operating"]
+        f["metrics"] = {
+            "seconds": elapsed,
+            "generated": stats["released"],
+            "completed": count,
+            "outstanding": stats["released"] - count,
+            "queued": f["queued"],
+            "orders_per_hour": count * 3600 / elapsed,
+            "mean_s": mean(durations) if count else None,
+            "median_s": median(durations) if count else None,
+            "p95_s": sorted(durations)[ceil(0.95 * count) - 1] if count else None,
+            "utilization": stats["busy"] / total,
+            "distance_m": stats["travel"] * s.cell_m,
+            "energy_wh": stats["energy"],
+            "wh_per_order": stats["energy"] / count if count else None,
+            "charge_queue": f["charging_queue"],
+            "mean_charge_queue": stats["qsum"] / elapsed,
+            "peak_charge_queue": stats["qmax"],
+            "charge_wait_s": stats["charge_queue"],
+            "charging_s": stats["charging"],
+            "service_wait_s": stats["service_queue"],
+            "failures": stats["failure"],
+            "failures_per_operating_hour": stats["failure"] * 3600 / stats["operating"]
             if stats["operating"]
             else None,
-            downtime_s=stats["failed"],
-            availability=1 - stats["failed"] / total,
-            congestion_s=stats["blocked"] + stats["blocked_charger"],
-            collisions=stats["conflicts"],
-            deadlocks=stats["deadlock"],
-            stalls=stats["stall"],
-        )
+            "downtime_s": stats["failed"],
+            "availability": 1 - stats["failed"] / total,
+            "congestion_s": stats["blocked"] + stats["blocked_charger"],
+            "collisions": stats["conflicts"],
+            "deadlocks": stats["deadlock"],
+            "stalls": stats["stall"],
+        }
     return f["metrics"]
 
 
@@ -80,15 +82,15 @@ def run(s):
     start = perf_counter()
     engine = Engine(s).run()
     result = metrics(engine)
-    return dict(
-        version="3.0",
-        inputs=s.model_dump(mode="json"),
-        orders=[o.model_dump() for o in engine.orders],
-        frames=engine.frames,
-        events=engine.events,
-        metrics=result,
-        wall_ms=(perf_counter() - start) * 1000,
-    )
+    return {
+        "version": "3.0",
+        "inputs": s.model_dump(mode="json"),
+        "orders": [o.model_dump() for o in engine.orders],
+        "frames": engine.frames,
+        "events": engine.events,
+        "metrics": result,
+        "wall_ms": (perf_counter() - start) * 1000,
+    }
 
 
 class Batch(Spec):
@@ -138,13 +140,13 @@ def estimate(values):
     m = mean(sample) if n else None
     sd = stdev(sample) if n > 1 else None
     half = T95[min(n - 1, 30)] * sd / sqrt(n) if sd is not None else None
-    return dict(
-        n=n,
-        mean=m,
-        sd=sd,
-        low95=m - half if half is not None else None,
-        high95=m + half if half is not None else None,
-    )
+    return {
+        "n": n,
+        "mean": m,
+        "sd": sd,
+        "low95": m - half if half is not None else None,
+        "high95": m + half if half is not None else None,
+    }
 
 
 def batch(b):
@@ -173,9 +175,12 @@ def batch(b):
             dict(scenario=name, metric=k, **estimate([r[k] for r in group]))
             for k in keys
         )
-    return dict(
-        version="3.0", inputs=b.model_dump(mode="json"), runs=rows, summary=aggregates
-    )
+    return {
+        "version": "3.0",
+        "inputs": b.model_dump(mode="json"),
+        "runs": rows,
+        "summary": aggregates,
+    }
 
 
 def exports(data):

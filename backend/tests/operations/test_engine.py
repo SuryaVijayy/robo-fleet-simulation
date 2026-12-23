@@ -1,17 +1,19 @@
+import pytest
+
 from warehouse.operations.engine import Engine
 from warehouse.operations.model import Scenario
 
 
 def run(robots, orders, **kw):
     s = Scenario.model_validate(
-        dict(
-            width=6,
-            height=3,
-            ticks=20,
-            robots=robots,
-            orders=orders,
-            chargers=[{"cells": [(0, 0)]}],
-        )
+        {
+            "width": 6,
+            "height": 3,
+            "ticks": 20,
+            "robots": robots,
+            "orders": orders,
+            "chargers": [{"cells": [(0, 0)]}],
+        }
         | kw
     )
     e = Engine(s).run()
@@ -28,15 +30,15 @@ def run(robots, orders, **kw):
 
 
 def bot(i, p, **kw):
-    return dict(
-        id=i,
-        cell=p,
-        profile=dict(mtbf_s=0, mttr_s=3, repair="fixed", variability=0, **kw),
-    )
+    return {
+        "id": i,
+        "cell": p,
+        "profile": dict(mtbf_s=0, mttr_s=3, repair="fixed", variability=0, **kw),
+    }
 
 
 def job(i, a, b):
-    return dict(id=i, pickup=a, delivery=b, load=1, unload=1)
+    return {"id": i, "pickup": a, "delivery": b, "load": 1, "unload": 1}
 
 
 def test_failure_reassign_and_obstacle():
@@ -67,7 +69,7 @@ def test_energy_and_queues():
     a = bot("A", (0, 0), capacity_wh=10, charge_wh_s=2)
     b = bot("B", (1, 0), capacity_wh=10, charge_wh_s=2)
     a["initial_soc"] = b["initial_soc"] = 0.2
-    e = run([a, b], [], chargers=[dict(cells=[(0, 0), (1, 0)], capacity=1)])
+    e = run([a, b], [], chargers=[{"cells": [(0, 0), (1, 0)], "capacity": 1}])
     assert (
         e.frames[0]["charging_queue"] == 1 and e.frames[0]["robots"][0]["after_wh"] == 4
     )
@@ -83,7 +85,7 @@ def test_cross_and_service():
     e = run(
         [a, b],
         [job("X", (0, 1), (5, 1)), job("Y", (2, 0), (2, 2))],
-        services=[dict(cells=[(0, 1), (2, 0)])],
+        services=[{"cells": [(0, 1), (2, 0)]}],
     )
     assert e.frames[0]["robots"][1]["state"] == "service_queue"
     assert len(e.delivered) == 2
@@ -94,7 +96,7 @@ def test_priority_and_closure():
     e = run(
         [bot("A", (0, 0))],
         [job("L", (0, 0), (1, 0)), dict(job("H", (0, 0), (2, 0)), priority=1)],
-        closures=[dict(cell=(1, 0), start=0, end=4)],
+        closures=[{"cell": (1, 0), "start": 0, "end": 4}],
     )
     assert e.frames[0]["robots"][0]["task"] == "H"
     assert all(f["robots"][0]["end"] != (1, 0) for f in e.frames[:4])
@@ -110,3 +112,28 @@ def test_policies_and_cargo():
     for policy in ["fifo", "nearest", "batch"]:
         e = run([a, bot("B", (2, 0))], [j], policy=policy)
         assert e.delivered and e.frames[0]["robots"][1]["task"] == "large"
+
+
+def test_variable_duration_and_failed_occupancy():
+    a = bot("slow", (0, 0), speed_m_s=0.25)
+    b = bot("fast", (1, 0))
+    b["failures"] = [0]
+    e = run([a, b], [job("a", (0, 0), (2, 0))], height=1, width=3, ticks=3)
+    assert all(f["robots"][1]["state"] == "failed" for f in e.frames)
+    assert all(
+        f["robots"][0]["cell"] == (0, 0) and not f["robots"][0]["move"]
+        for f in e.frames
+    )
+    slow = run([a], [job("a", (0, 0), (1, 0))], ticks=6)
+    assert slow.delivered["a"] == 6
+    assert slow.frames[4]["robots"][0]["energy"] == pytest.approx(1.8)
+
+
+def test_job_reserve_and_directed_return():
+    a = bot("A", (0, 0), capacity_wh=4, move_wh_s=1)
+    route = job("a", (0, 0), (2, 0))
+    # Four moves plus service exceed this pack.
+    assert not run([a], [route]).delivered
+    a["profile"]["capacity_wh"] = 10
+    e = run([a], [route], height=1, one_way=[((0, 0), (1, 0))])
+    assert not e.delivered

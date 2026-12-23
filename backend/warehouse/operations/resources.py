@@ -1,5 +1,6 @@
 from collections import deque
 from math import ceil, inf
+
 from .demand import stream
 
 
