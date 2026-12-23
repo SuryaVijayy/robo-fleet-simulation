@@ -13,13 +13,19 @@ from .model import Scenario, Spec
 
 
 def metrics(engine):
+    for frame in metric_frames(engine, engine.frames):
+        last = frame["metrics"]
+    return last
+
+
+def metric_frames(engine, frames):
     cursor = 0
     released = {o.id: o.release for o in engine.orders}
     durations = []
     stats = Counter()
     n = len(engine.bots)
     s = engine.s
-    for f in engine.frames:
+    for f in frames:
         t = f["tick"]
         elapsed = t + 1
         for event in engine.events[cursor : f["event_count"]]:
@@ -81,7 +87,7 @@ def metrics(engine):
             "deadlocks": stats["deadlock"],
             "stalls": stats["stall"],
         }
-    return f["metrics"]
+        yield f
 
 
 def run(s):

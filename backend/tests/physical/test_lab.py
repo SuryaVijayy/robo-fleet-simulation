@@ -46,3 +46,35 @@ def test_checkpoint(tmp_path):
     assert sorted(r["attempts"] for r in results) == [1, 2]
     assert sum("error" in r for r in results) == 1
     assert execute(b, tmp_path) == results
+
+
+def test_record_equivalence(tmp_path):
+    from warehouse.lab.record import measure
+
+    outcomes = []
+    for mode in ["full", "sampled", "events", "metrics"]:
+        result = measure(
+            {
+                "config": {"fleet": 6, "observe": 60, "warm": 5, "drain": 5, "fault": True},
+                "seed": 42,
+                "mode": mode,
+                "every": 5,
+            },
+            tmp_path / mode,
+        )
+        outcomes.append(
+            {
+                k: v
+                for k, v in result["metrics"].items()
+                if k
+                not in [
+                    "trace_bytes",
+                    "ms_tick",
+                    "planning_ms_tick",
+                    "peak_mb",
+                    "speed",
+                ]
+            }
+        )
+    assert all(x == outcomes[0] for x in outcomes)
+    assert outcomes[0]["collisions"] == 0

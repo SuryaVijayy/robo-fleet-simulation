@@ -38,6 +38,7 @@ class KineticEngine(PhysicalEngine):
         self.solver_ms = 0.0
         self.heat = {}
         self.static_audit = None
+        self.record_frame = True
         self.access = Access(s)
         self.now = 0
         self.disruptions = {}
@@ -443,7 +444,7 @@ class KineticEngine(PhysicalEngine):
                 "move": m.end if m else None,
                 "due": m.due if m else None,
                 "began": m.began if m else None,
-                "samples": [self.sample(r)],
+                "samples": [self.sample(r)] if self.record_frame else [],
                 "distance_m": 0,
                 "motion_s": 0,
                 "plan": [],
@@ -451,17 +452,18 @@ class KineticEngine(PhysicalEngine):
             if m:
                 if not r.down:
                     r.clock.remaining -= 1
-                for t in sorted(
-                    {
-                        m.began,
-                        m.began + m.turn.duration,
-                        m.began + m.offset + m.linear.up,
-                        m.began + m.offset + m.linear.up + m.linear.cruise,
-                        m.due,
-                    }
-                ):
-                    pose = m.sample(t)
-                    row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
+                if self.record_frame:
+                    for t in sorted(
+                        {
+                            m.began,
+                            m.began + m.turn.duration,
+                            m.began + m.offset + m.linear.up,
+                            m.began + m.offset + m.linear.up + m.linear.cruise,
+                            m.due,
+                        }
+                    ):
+                        pose = m.sample(t)
+                        row["plan"].append({"t": t, "xy": pose.xy, "yaw": pose.yaw})
             rows[r.id] = row
             frame["robots"].append(row)
         frame["active"] = sorted(self.active)
@@ -506,7 +508,9 @@ class KineticEngine(PhysicalEngine):
                 if time == end:
                     self.disrupt(self.bots[rid], kind)
             for rid, row in rows.items():
-                if rid in active or any(rid == key for _, key, _ in events):
+                if self.record_frame and (
+                    rid in active or any(rid == key for _, key, _ in events)
+                ):
                     row["samples"].append(self.sample(self.bots[rid]))
         for rid, row in rows.items():
             r = self.bots[rid]

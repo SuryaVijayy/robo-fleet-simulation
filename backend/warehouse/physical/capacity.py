@@ -14,11 +14,12 @@ def capture(engine, frame):
         row["blockers"] = [c["robot"] for c in engine.intents.get(row["id"], ())]
 
 
-def analyze(engine, warm=0, stop=None):
+def analyze(engine, warm=0, stop=None, *, stream=None):
     """Observe intervals [warm, stop), then follow that release cohort through drain."""
-    frames = engine.frames
-    stop = len(frames) if stop is None else stop
-    if not 0 <= warm < stop <= len(frames):
+    frames = engine.frames if stream is None else stream
+    length = len(engine.frames) if stream is None else engine.s.ticks
+    stop = length if stop is None else stop
+    if not 0 <= warm < stop <= length:
         raise ValueError("Invalid observation window")
     jobs = {o.id: o for o in engine.orders}
     stations = {}
