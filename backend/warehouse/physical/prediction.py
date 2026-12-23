@@ -28,7 +28,7 @@ def score(e, r, path):
     cost = seconds + cfg.energy_price * energy
     if cfg.routing == "distance":
         cost = line.length
-    elif cfg.routing in ("traffic", "reservation"):
+    elif cfg.routing in ("traffic", "reservation", "orthogonal"):
         cost += cfg.wait_price * (
             wait + queue * 2 + (history if cfg.routing == "traffic" else 0)
         )
@@ -52,6 +52,13 @@ def select(e, r, base, goal, final):
             )
             if alternative:
                 choices.append(alternative)
+    if cfg.routing == "orthogonal" and a[0] != goal[0] and a[1] != goal[1]:
+        for corner in ((a[0], goal[1]), (goal[0], a[1])):
+            path = e.lattice.follow(
+                (a, corner, goal), r.p, e.table.headings[r.id], mass(r), final
+            )
+            if path:
+                choices.append(path)
     ranked = [score(e, r, path) for path in choices]
     best = min(range(len(choices)), key=lambda i: ranked[i][0] + (0.25 if i else 0))
     e.trace(

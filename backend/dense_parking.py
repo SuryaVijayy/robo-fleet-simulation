@@ -12,7 +12,7 @@ from warehouse.physical.layout import Layout
 
 
 def run(args):
-    n, seed, park, limit = args
+    n, seed, park, limit, *extra = args
     data, *_ = warehouse(12, seed, density="dense", size=n)
     data["access"] = {"admission": "scheduled", "parking": "clear"}
     if limit:
@@ -26,6 +26,16 @@ def run(args):
         ]
         for robot, p in zip(data["robots"], cells):
             robot["cell"] = p
+    if extra:
+        from warehouse.operations.demand import orders
+        from warehouse.physical.layout import Job
+
+        routing, extended = extra
+        data.setdefault("strategy", {})["routing"] = routing
+        if extended:
+            data.update(ticks=360, orders=None)
+            jobs = orders(Layout.model_validate(data), locations=(), order_type=Job)
+            data.update(ticks=480, orders=jobs)
     engine = Engine(Layout.model_validate(data), True).run()
     return dict(
         n=n,
@@ -34,7 +44,9 @@ def run(args):
         limit=limit,
         collisions=sum(f["collisions"] for f in engine.frames),
         min_gap=engine.clearance,
-        **analyze(engine)["summary"],
+        **(analyze(engine, 60, 360) if extra and extended else analyze(engine))[
+            "summary"
+        ],
     )
 
 

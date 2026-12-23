@@ -174,7 +174,7 @@ class Strategy(Spec):
     solver_ms: Rate = 100
     batch_limit: int = Field(default=40, ge=1, le=200)
     routing: Literal[
-        "legacy", "distance", "time", "traffic", "reservation", "energy"
+        "legacy", "distance", "time", "traffic", "reservation", "energy", "orthogonal"
     ] = "legacy"
     energy_price: Rate = 0
     wait_price: Rate = 1

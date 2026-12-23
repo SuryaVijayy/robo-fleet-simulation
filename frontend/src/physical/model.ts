@@ -66,6 +66,7 @@ export type Layout = {
     optimize?: boolean
     predictive?: boolean
     smart_parking?: boolean
+    roster?: boolean
     dynamic?: boolean
     minimum?: number
     maximum?: number

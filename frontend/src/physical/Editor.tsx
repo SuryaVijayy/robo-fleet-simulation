@@ -657,6 +657,7 @@ export default function Editor() {
                           'time',
                           'traffic',
                           'reservation',
+                          'orthogonal',
                           'energy',
                         ].map((x) => (
                           <option key={x}>{x}</option>
@@ -738,13 +739,23 @@ export default function Editor() {
                     <label>
                       Active fleet
                       <select
-                        value={cfg.dynamic ? 'dynamic' : 'all'}
+                        value={
+                          cfg.roster
+                            ? 'roster'
+                            : cfg.dynamic
+                              ? 'dynamic'
+                              : 'all'
+                        }
                         onChange={(e) =>
-                          tune({ dynamic: e.target.value === 'dynamic' })
+                          tune({
+                            roster: e.target.value === 'roster',
+                            dynamic: e.target.value === 'dynamic',
+                          })
                         }
                       >
                         <option>all</option>
                         <option>dynamic</option>
+                        <option value="roster">Launch order</option>
                       </select>
                     </label>
                     {field(
@@ -754,10 +765,10 @@ export default function Editor() {
                       1,
                       1,
                     )}
-                    {cfg.dynamic &&
+                    {(cfg.dynamic || cfg.roster) &&
                       field(
                         'Active limit',
-                        cfg.maximum ?? 100,
+                        cfg.maximum ?? 200,
                         (maximum) => tune({ maximum }),
                         1,
                         1,
