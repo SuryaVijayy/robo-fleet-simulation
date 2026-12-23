@@ -64,6 +64,12 @@ class KineticEngine(PhysicalEngine):
                         f"Station {target} inaccessible under motion constraints"
                     )
 
+        for point in self.s.access.parking_positions + self.s.access.waiting_positions:
+            if not any(self.distance_to(r, point) < inf for r in self.bots.values()):
+                raise ValueError(
+                    f"No feasible route to waiting or parking position {point}"
+                )
+
     def query(self, *args):
         start = perf_counter()
         path = self.lattice.plan(*args)

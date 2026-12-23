@@ -43,7 +43,7 @@ class Access:
             if self.policy.admission == "progress" and d < self.best[rid] - 0.1:
                 self.best[rid] = d
                 self.until[rid] = e.t + self.policy.lease_s
-            if e.t >= self.until[rid] and r.service is None and r.cell != point:
+            if e.t >= self.until[rid] and r.service is None and not e.at_goal(r):
                 del self.grants[rid]
                 self.retry[rid] = e.t + self.policy.cooldown_s
                 self.expired[point] = rid
@@ -55,7 +55,7 @@ class Access:
             self.queue[r.id] = r.goal()
 
     def admit(self, e, r):
-        """Oldest compatible request first. Bypass only a busy exact berth."""
+        """Keep scheduled FIFO or age dynamic requests within each capacity pool."""
         self.register(r)
         requests = list(self.queue.items())
         if self.dynamic:
