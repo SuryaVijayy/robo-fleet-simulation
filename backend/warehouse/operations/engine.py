@@ -369,6 +369,7 @@ class Engine:
                     r.wh = drain(p, r.wh, False, self.reserve(r, r.cell))
             row.update(energy=max(0, before - r.wh), after_wh=r.wh, end=r.cell)
             frame["robots"].append(row)
+        frame["event_count"] = len(self.events)
         self.frames.append(frame)
         self.t += 1
         return frame

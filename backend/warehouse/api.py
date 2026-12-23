@@ -1,3 +1,4 @@
+from .operations.api import router as operations
 from .fleet_api import router
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
@@ -7,6 +8,7 @@ from .simulation import Run, simulate
 
 app = FastAPI(title="Robo Fleet Simulation")
 app.include_router(router)
+app.include_router(operations)
 Point = tuple[StrictInt, StrictInt]
 
 
