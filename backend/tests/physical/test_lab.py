@@ -55,7 +55,13 @@ def test_record_equivalence(tmp_path):
     for mode in ["full", "sampled", "events", "metrics"]:
         result = measure(
             {
-                "config": {"fleet": 6, "observe": 60, "warm": 5, "drain": 5, "fault": True},
+                "config": {
+                    "fleet": 6,
+                    "observe": 60,
+                    "warm": 5,
+                    "drain": 5,
+                    "fault": True,
+                },
                 "seed": 42,
                 "mode": mode,
                 "every": 5,
@@ -78,3 +84,105 @@ def test_record_equivalence(tmp_path):
         )
     assert all(x == outcomes[0] for x in outcomes)
     assert outcomes[0]["collisions"] == 0
+
+
+def test_interrupted_parallel_resume_and_seed_streams(tmp_path):
+    from warehouse.lab.runner import Batch, execute
+
+    serial = Batch(
+        cases={"small": {"fleet": 6, "observe": 30, "warm": 0, "drain": 5}},
+        seeds=[42, 7],
+        workers=1,
+        axes={"active": [1, 2]},
+    )
+    folder = tmp_path / "checkpoint"
+
+    def stop_after_first(info):
+        if info["pending"] == 3 and not info["running"]:
+            (folder / "cancel").touch()
+
+    done = execute(serial, folder, progress=stop_after_first)
+    assert len(done) == 1
+    (folder / "cancel").unlink()
+    parallel = serial.model_copy(update={"workers": 2})
+    resumed = execute(parallel, folder)
+    assert done[0] in resumed and len(resumed) == 4
+    assert build(Design(seed=42)).orders != build(Design(seed=7)).orders
+    for a, b in zip(resumed, execute(serial, tmp_path / "other"), strict=True):
+        assert a["id"] == b["id"]
+        for k, value in a["metrics"].items():
+            if k not in {"ms_tick", "planning_ms_tick", "peak_mb", "speed"}:
+                assert b["metrics"][k] == value
+    with pytest.raises(ValueError, match="new folder"):
+        execute(Batch(), folder)
+
+
+def test_orthogonal_checked_route():
+    from warehouse.physical.engine import Engine
+
+    from .test_capacity import pair
+
+    s = pair(
+        strategy={"routing": "orthogonal", "wait_price": 3},
+        orders=[{"id": "box", "pickup": [2, 2], "delivery": [8, 6], "load": 0}],
+    )
+    s.robots[1].cell = (5, 4)
+    e = Engine(s, True)
+    e.step()
+    assert e.table.moves["A"].end in [(8, 2), (2, 6)]
+    e.run()
+    assert e.delivered and not any(f["collisions"] for f in e.frames)
+
+
+def test_dense_blocking_and_recovery_evidence():
+    from capacity_benchmark import warehouse
+    from warehouse.physical.engine import Engine
+    from warehouse.physical.layout import Layout
+
+    body, *_ = warehouse(12, 7, density="dense", size=64)
+    body["access"] = {"admission": "scheduled", "parking": "clear"}
+    e = Engine(Layout.model_validate(body), True).run()
+    assert any(r["blockers"] for f in e.frames for r in f["robots"])
+    assert any(evt["kind"] == "recovery_attempt" for evt in e.events)
+    assert not any(f["collisions"] for f in e.frames)
+
+
+def test_trace_content_and_audit_invalidation(tmp_path):
+    import gzip
+    import json
+
+    from warehouse.lab.record import measure
+    from warehouse.physical.engine import Engine
+
+    from .test_capacity import pair
+
+    for mode in ["events", "sampled", "full"]:
+        measure(
+            {
+                "config": {
+                    "fleet": 6,
+                    "warm": 0,
+                    "observe": 12,
+                    "drain": 0,
+                    "rate": 30,
+                },
+                "seed": 7,
+                "mode": mode,
+                "every": 5,
+            },
+            tmp_path / mode,
+        )
+        with gzip.open(tmp_path / (mode + ".jsonl.gz"), "rt") as source:
+            log = [json.loads(line) for line in source]
+        assert any("events" in item for item in log)
+        assert (
+            sum("frame" in item for item in log)
+            == {"full": 12, "events": 0, "sampled": 4}[mode]
+        )
+        assert any("diagnostics" in item for item in log) == (mode == "full")
+    e = Engine(pair(orders=[]), True)
+    e.step()
+    assert e.static_audit and not e.interval_conflicts
+    e.table.regions["B"] = e.table.regions["A"]
+    e.inspect(1, 1.0001)
+    assert e.interval_conflicts

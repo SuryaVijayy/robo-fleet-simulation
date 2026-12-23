@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from time import perf_counter
 
-from warehouse.lab.runner import Batch, execute, save, summary
+from warehouse.lab.runner import Batch, execute, read, save, summary
 from warehouse.operations.results import estimate
 
 OUT = Path(__file__).resolve().parents[1] / "benchmarks" / "scale7"
@@ -112,8 +112,19 @@ def main(folder):
             workers=workers,
         )
         directory = folder / f"{mode}-{workers}"
+        timing = directory / "timing.json"
+        if timing.exists():
+            trials.append(read(timing))
+            continue
+        # A partially completed group would inflate runs/min on resume.
+        # Time a fresh replicate, retaining the interrupted checkpoints.
+        i = 0
+        target = directory
+        while target.exists():
+            i += 1
+            target = directory.with_name(directory.name + f"-repeat-{i}")
         start = perf_counter()
-        group = execute(spec, directory)
+        group = execute(spec, target)
         elapsed = perf_counter() - start
         assert all("metrics" in r for r in group)
         trials.append(
@@ -125,6 +136,7 @@ def main(folder):
                 "rows": group,
             }
         )
+        save(timing, trials[-1])
     save(OUT / "compute.json", trials)
 
 

@@ -206,6 +206,9 @@ def execute(batch, folder, retry=False, progress=None):
         for p, _ in live.values():
             p.terminate()
             p.wait()
+        for k in live:
+            for ext in (".partial", ".output", ".job"):
+                (folder / (k + ext)).unlink(missing_ok=True)
         todo.update({k: j for k, (_, j) in live.items()})
         live.clear()
         status("cancelled" if todo else "complete")
