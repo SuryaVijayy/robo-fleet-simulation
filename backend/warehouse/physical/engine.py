@@ -1,12 +1,13 @@
 """Physical navigation adapter for the Phase 3 operations clock."""
 
 from collections import Counter
-from math import dist, inf
+from math import cos, dist, inf, pi, sin
 from time import perf_counter
 
 from ..operations.demand import orders
 from ..operations.engine import Engine as Operations
-from .geometry import Shape
+from .coordination import Coordinator
+from .geometry import Shape, angle
 from .layout import Job
 from .planning import AnyAngle
 from .traffic import Traffic, audit
@@ -50,6 +51,12 @@ class Engine(Operations):
         self.paths = {}
         self.diagnostics = [] if diagnostics else None
         self.replans = 0
+        self.coordinator = Coordinator()
+        self.pending = {}
+        self.intents = {}
+        self.desired = {}
+        self.route_status = {}
+        self.plan_pause = {}
         super().__init__(s)
         self.validate_stations()
         self.table.journal = self.diagnostics
@@ -116,44 +123,159 @@ class Engine(Operations):
             [round(x * 1000) if x is not None else None for x in row] for row in costs
         ]
 
+    def dispatch_available(self, r):
+        return r.id not in self.coordinator.lease
+
+    def dispatch(self):
+        self.coordinator.expire(self)
+        super().dispatch()
+
+    def planning_order(self):
+        leaders = {m.leader for m in self.coordinator.lease.values()}
+        return sorted(
+            self.bots.values(), key=lambda r: (r.id not in leaders, -r.wait, r.id)
+        )
+
+    def decide(self, r):
+        if r.id in self.coordinator.lease and not r.down:
+            return "yielding" if r.id in self.table.moves else "yield_hold"
+        return super().decide(r)
+
     def move(self, r, goal):
-        p = r.p
         shape = self.table.shapes[r.id]
         heading = self.table.headings[r.id]
-        self.replans += 1
-        plan = self.route(r.cell, goal, shape, heading)
-        self.trace(r, "plan", goal=goal, route=plan.points, outcome=plan.status)
-        self.paths[r.id] = plan.points
-        if not plan.points or len(plan.points) < 2:
-            self.blocked_steps += 1
-            return False
         a = r.cell
-        speed = p.speed_m_s * (1 + r.speed.uniform(-p.variability, p.variability))
-        waypoint = plan.points[1]
+        cached = self.pending.get(r.id)
+        if cached and cached[0] == goal:
+            remaining = cached[1]
+            if remaining and remaining[0] == a:
+                remaining = remaining[1:]
+        else:
+            remaining = ()
+        if not remaining:
+            key = (a, goal, heading)
+            cooldown = self.plan_pause.get(r.id)
+            if cooldown and cooldown[0] == key and self.t < cooldown[1]:
+                self.blocked_steps += 1
+                return False
+            self.replans += 1
+            plan = self.route(a, goal, shape, heading)
+            self.route_status[r.id] = plan.status
+            self.trace(r, "plan", goal=goal, route=plan.points, outcome=plan.status)
+            remaining = plan.points[1:]
+            if not remaining:
+                self.plan_pause[r.id] = (key, self.t + 4)
+                self.blocked_steps += 1
+                return False
+        self.pending[r.id] = (goal, remaining)
+        self.paths[r.id] = (a, *remaining)
+        self.route_status[r.id] = "found"
+        speed = r.p.speed_m_s * (1 + r.speed.uniform(-r.p.variability, r.p.variability))
+        waypoint = remaining[0]
         primary = self.planner.split(a, waypoint, max(self.s.resolution, 1.5))[0]
-        # Wait briefly before trying a lateral route around occupied space.
-        options = [primary]
+        self.desired[r.id] = primary
+        candidates = [primary]
+        if dist(a, primary) > 0.65:
+            candidates.append(tuple((x + y) / 2 for x, y in zip(a, primary)))
+        direct_count = len(candidates)
+        # Prefer a monotonic local detour after waiting. Retreats that give up
+        # progress require an explicit coordination commitment.
         if r.wait >= 3:
-            options.extend(
-                sorted(self.planner.neighbors(a), key=lambda b: dist(b, goal))
+            candidates.extend(
+                sorted(
+                    (
+                        b
+                        for b in self.planner.neighbors(a)
+                        if dist(b, waypoint) < dist(a, waypoint) - 0.15
+                    ),
+                    key=lambda b: (dist(b, waypoint), b),
+                )[:4]
             )
-        for b in options:
+        for n, b in enumerate(candidates):
             need = self.reserve(r, b)
             if not (
-                need < inf and r.wh + 1e-8 >= need + dist(a, b) / speed * p.move_wh_s
+                need < inf and r.wh + 1e-8 >= need + dist(a, b) / speed * r.p.move_wh_s
             ):
                 continue
-            if self.try_reserve(r, b, speed):
-                self.paths[r.id] = (
-                    (a, b, *plan.points[1:]) if b != waypoint else plan.points
+            success = self.try_reserve(r, b, speed)
+            blockers = self.table.last_conflicts
+            # A holonomic translation can preserve rectangular posture when
+            # the turn envelope is blocked. The translated sweep is checked.
+            if (
+                not success
+                and shape.kind == "rectangle"
+                and abs(
+                    (self.table.travel_heading(r.id, b) - heading + pi) % (2 * pi) - pi
                 )
-                if b != primary:
+                > 0.17
+            ):
+                success = self.try_reserve(r, b, speed, heading=heading)
+                if not success and self.table.last_conflicts:
+                    blockers = self.table.last_conflicts
+            if success:
+                self.intents.pop(r.id, None)
+                if n >= direct_count:
+                    self.pending.pop(r.id, None)
                     self.log("rerouted", r, r.job)
+                self.paths[r.id] = (
+                    (a, b, *remaining) if b != waypoint else (a, *remaining)
+                )
                 return True
+            if n == 0:
+                self.intents[r.id] = blockers
         self.blocked_steps += 1
         return False
 
+    def retreat(self, other, leader):
+        """Commit one validated escape edge and hold its endpoint for the leader."""
+        origin = other.cell
+        target = self.desired.get(leader.id)
+        if target is None or target == leader.cell:
+            return False
+        leader_shape = self.table.shapes[leader.id]
+        corridor = leader_shape.sweep(leader.cell, target, angle(leader.cell, target))
+        shape = self.table.shapes[other.id]
+        facing = angle(leader.cell, target)
+        candidates = []
+        for length in (0.75, 1.25, 1.75, 2.5):
+            for offset in (
+                pi / 2,
+                -pi / 2,
+                pi,
+                0,
+                pi / 4,
+                -pi / 4,
+                3 * pi / 4,
+                -3 * pi / 4,
+            ):
+                b = (
+                    origin[0] + length * cos(facing + offset),
+                    origin[1] + length * sin(facing + offset),
+                )
+                candidates.append(b)
+        for b in candidates:
+            heading = self.table.headings[other.id]
+            endpoint = shape.footprint(b, heading)
+            if corridor.intersects(endpoint) or not self.planner.floor.free(
+                endpoint, shape.model
+            ):
+                continue
+            speed = other.p.speed_m_s * (1 - other.p.variability)
+            duration = dist(origin, b) / speed
+            if duration > 8:
+                continue
+            cost = duration * other.p.move_wh_s
+            if other.wh + 1e-8 < cost + self.reserve(other, b):
+                continue
+            if self.try_reserve(other, b, speed, heading=heading):
+                self.pending.pop(other.id, None)
+                self.paths[other.id] = (origin, b)
+                other.state = "yielding"
+                return True
+        return False
+
     def cancel_move(self, r):
+        self.pending.pop(r.id, None)
         self.table.cancel(r.id, self.t)
 
     def trace(self, r, event, **details):
@@ -172,12 +294,13 @@ class Engine(Operations):
                 }
             )
 
-    def try_reserve(self, r, destination, speed):
-        accepted = self.table.reserve(r.id, destination, self.t, speed)
+    def try_reserve(self, r, destination, speed, *, heading=None):
+        accepted = self.table.reserve(r.id, destination, self.t, speed, heading=heading)
         self.trace(
             r,
             "intent",
             destination=destination,
+            requested_heading=heading,
             accepted=accepted,
             reason=self.table.last_reason,
             conflicts=self.table.last_conflicts,
@@ -193,21 +316,14 @@ class Engine(Operations):
         row["distance_m"] = dist(past, r.cell)
 
     def clear_idle(self):
-        targets = [r.goal() for r in self.bots.values() if r.goal() is not None]
-        for r in self.bots.values():
-            if r.state != "idle" or not any(dist(r.cell, t) < 0.8 for t in targets):
-                continue
-            for b in sorted(
-                self.planner.neighbors(r.cell),
-                key=lambda p: -min(dist(p, t) for t in targets),
-            ):
-                if min(dist(b, t) for t in targets) > 0.85 and self.move(r, b):
-                    r.state = "yielding"
-                    self.log("yield", r)
-                    break
+        # The recovery policy clears idle blockers identified by actual swept
+        # conflicts, including blockers away from task endpoints.
+        pass
 
     def step(self):
         self.table.blockers.clear()
+        self.intents.clear()
+        self.desired.clear()
         self.paths = {
             rid: path for rid, path in self.paths.items() if rid in self.table.moves
         }
@@ -216,12 +332,17 @@ class Engine(Operations):
             rid = row["id"]
             row["heading"] = self.table.headings[rid]
             row["path"] = self.paths.get(rid, ())
+            row["wait"] = self.bots[rid].wait
+            row["coordination"] = self.coordinator.labels.get(rid)
         frame["collisions"] = self.interval_conflicts
         frame["minimum_clearance_m"] = self.interval_clearance
         return frame
 
     def detect(self):
-        # At this point every accepted sweep is present, including first-instant turns.
+        for r in self.bots.values():
+            r.wait = r.wait + 1 if r.state in ("blocked", "blocked_charger") else 0
+        groups, blockers = self.coordinator.observe(self)
+        self.coordinator.recover(self, groups, blockers)
         self.interval_conflicts = 0
         self.interval_clearance = None
         if self.check_clearance:
@@ -233,24 +354,3 @@ class Engine(Operations):
                     self.interval_clearance,
                     self.clearance if self.clearance is not None else inf,
                 )
-        links = {}
-        for r in self.bots.values():
-            blocked = r.state in ("blocked", "blocked_charger")
-            r.wait = r.wait + 1 if blocked else 0
-            blockers = self.table.blockers.get(r.id)
-            if r.wait >= 3 and blockers:
-                links[r.id] = min(blockers)
-            if r.wait == 8:
-                self.log("stall", r, r.job)
-        cycles = set()
-        for start in links:
-            chain = []
-            current = start
-            while current in links and current not in chain:
-                chain.append(current)
-                current = links[current]
-            if current in chain:
-                cycles.add(tuple(sorted(chain[chain.index(current) :])))
-        for group in sorted(cycles - self.jams):
-            self.log("deadlock", detail=",".join(group))
-        self.jams = cycles

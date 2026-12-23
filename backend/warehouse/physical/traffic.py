@@ -1,12 +1,13 @@
 """Reserve a spatial sweep for the life of a traversal. After arrival hold its footprint."""
 
 from dataclasses import dataclass
-from math import dist
+from math import dist, pi
 
 from shapely import STRtree
 from shapely.ops import unary_union
 
 from .geometry import Shape, angle, changed
+from .spatial import Spatial
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,9 @@ class Traffic:
         self.last_reason = None
         self.journal = None
         self.bounds = {rid: area.bounds for rid, area in self.regions.items()}
+        self.index = Spatial()
+        for rid, bounds in self.bounds.items():
+            self.index.update(rid, bounds)
         for rid, area in self.regions.items():
             if not floor.free(area, self.shapes[rid].model):
                 raise ValueError(f"{rid} spawn footprint violates floor clearance")
@@ -54,22 +58,33 @@ class Traffic:
                 raise ValueError(f"{rid} overlaps another robot at spawn")
 
     def conflicts(self, rid, region):
-        a, b, c, d = region.bounds
-        for other, occupied in self.regions.items():
+        bounds = region.bounds
+        a, b, c, d = bounds
+        for other in self.index.query(bounds):
+            occupied = self.regions[other]
             if other == rid:
                 continue
             x, y, u, v = self.bounds[other]
             if c >= x and u >= a and d >= y and v >= b and region.intersects(occupied):
                 yield other
 
-    def reserve(self, rid, destination, t, speed):
+    def travel_heading(self, rid, destination):
+        forward = angle(self.positions[rid], destination)
+        prior = self.headings[rid]
+        if self.shapes[rid].kind == "circle":
+            return forward
+        return min(
+            (forward, forward + pi), key=lambda h: abs((h - prior + pi) % (2 * pi) - pi)
+        )
+
+    def reserve(self, rid, destination, t, speed, *, heading=None):
         self.last_conflicts = ()
         self.last_reason = None
         a = self.positions[rid]
         if a == destination or rid in self.moves:
             return False
         shape = self.shapes[rid]
-        heading = angle(a, destination)
+        heading = self.travel_heading(rid, destination) if heading is None else heading
         prior = self.headings[rid]
         trajectory = Trajectory(
             a, destination, t, t + dist(a, destination) / speed, heading
@@ -96,6 +111,7 @@ class Traffic:
         self.headings[rid] = heading
         self.regions[rid] = region
         self.bounds[rid] = region.bounds
+        self.index.update(rid, self.bounds[rid])
         if self.journal is not None:
             self.journal.append(
                 {
@@ -120,6 +136,9 @@ class Traffic:
                 "start": max(start, move.began),
                 "end": min(end, move.due),
                 "expires": move.due if clears else None,
+                "reservation_start": move.began,
+                "reservation_end": move.due,
+                "destination_held": not clears,
             }
         return {"robot": other, "start": start, "end": end, "expires": None}
 
@@ -139,6 +158,7 @@ class Traffic:
             self.positions[rid], self.headings[rid]
         )
         self.bounds[rid] = self.regions[rid].bounds
+        self.index.update(rid, self.bounds[rid])
 
     def advance(self, rid, t):
         trajectory = self.moves[rid]
@@ -151,6 +171,7 @@ class Traffic:
                 p, trajectory.end, trajectory.heading
             )
             self.bounds[rid] = self.regions[rid].bounds
+            self.index.update(rid, self.bounds[rid])
         return p
 
 

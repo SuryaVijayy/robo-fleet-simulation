@@ -146,11 +146,23 @@ class Engine:
         r.pool.request(r.id)
         self.log("charge_requested", r)
 
+    def dispatch_available(self, r):
+        return True
+
+    def planning_order(self):
+        return sorted(self.bots.values(), key=lambda r: (-r.wait, r.id))
+
     def dispatch(self):
         jobs = sorted(self.queue.values(), key=lambda o: (-o.priority, o.release, o.id))
         idle = []
         for r in self.bots.values():
-            if r.down or r.job or r.pool or r.id in self.table.moves:
+            if (
+                r.down
+                or r.job
+                or r.pool
+                or r.id in self.table.moves
+                or not self.dispatch_available(r)
+            ):
                 continue
             if r.wh <= self.s.threshold * r.p.capacity_wh:
                 self.request_charge(r)
@@ -347,7 +359,7 @@ class Engine:
             self.failure(r)
         self.dispatch()
         self.plan_charging()
-        for r in sorted(self.bots.values(), key=lambda r: (-r.wait, r.id)):
+        for r in self.planning_order():
             r.state = self.decide(r)
         self.clear_idle()
         self.detect()

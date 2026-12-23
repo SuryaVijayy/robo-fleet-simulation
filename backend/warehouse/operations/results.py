@@ -32,14 +32,18 @@ def metrics(engine):
             stats[row["state"]] += 1
             stats["energy"] += row["energy"]
             stats["busy"] += int(row["task"] is not None and row["state"] != "failed")
-            stats["travel"] += row.get("distance_m", int(row["cell"] != row["end"]) * s.cell_m)
+            stats["travel"] += row.get(
+                "distance_m", int(row["cell"] != row["end"]) * s.cell_m
+            )
             stats["operating"] += int(
                 (row["task"] is not None or row["move"] is not None)
                 and row["state"] != "failed"
             )
             for cell in {row["cell"], row["move"]} - {None}:
                 occupied[cell] += 1
-        stats["conflicts"] += f.get("collisions", sum(v * (v - 1) // 2 for v in occupied.values()))
+        stats["conflicts"] += f.get(
+            "collisions", sum(v * (v - 1) // 2 for v in occupied.values())
+        )
         total = n * elapsed
         count = len(durations)
         stats["qsum"] += f["charging_queue"]
@@ -70,7 +74,9 @@ def metrics(engine):
             else None,
             "downtime_s": stats["failed"],
             "availability": 1 - stats["failed"] / total,
-            "congestion_s": stats["blocked"] + stats["blocked_charger"],
+            "congestion_s": stats["blocked"]
+            + stats["blocked_charger"]
+            + stats["yield_hold"],
             "collisions": stats["conflicts"],
             "deadlocks": stats["deadlock"],
             "stalls": stats["stall"],

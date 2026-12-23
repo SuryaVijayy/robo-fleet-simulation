@@ -14,14 +14,26 @@ def run(layout, *, check_clearance=False, diagnostics=False):
     ).run()
     final = dict(metrics(engine))
     # Wall-clock values stay outside the deterministic trace.
-    diagnostics = {
+    counters = {
         "failed_plans": engine.plans["unreachable"] + engine.plans["budget"],
         "bounded_plans": engine.plans["budget"],
         "blocked_steps": engine.blocked_steps,
         "replans": engine.replans,
+        **{
+            kind: sum(e["kind"] == kind for e in engine.events)
+            for kind in (
+                "livelock",
+                "starvation",
+                "recovery_attempt",
+                "recovery_success",
+                "recovery_timeout",
+                "recovery_no_escape",
+            )
+        },
+        "recovery_pending": len(engine.coordinator.lease),
         "min_envelope_clearance_m": engine.clearance,
     }
-    final.update(diagnostics)
+    final.update(counters)
     return {
         **({"diagnostics": engine.diagnostics} if diagnostics else {}),
         "version": "4.0",
