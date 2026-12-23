@@ -1,3 +1,27 @@
+# Phase 3 | Stochastic operational modeling
+
+## Engineering plan
+
+Baseline e68862d has a deterministic tick engine with simultaneous one-cell actions, one task per robot, fixed order waves, no resource dwell and a precomputed browser trace. Phase 2 space-time A* pads tentative routes with stationary holds and rebuilds them every tick. Discarding those holds during a multi-tick move would let another robot claim its destination. The phase 2 metrics assume a single action per tick and no downtime. Its policy inputs omit payload, service and energy. The prior 16-robot validation cap was removed in the scaling study. Verify actual throughput and memory again for the new model.
+
+Keep both earlier modes and HTTP contracts. Add warehouse/operations modules for validated experiment inputs, demand, routing and reservations, resource and energy management, reliability, execution, statistics and batch reporting. Reuse the existing matching solver and frontend floor renderer. A single Python coordinator owns state. Physics and random draws are independent of the browser. Use explicit units, stable ID ordering, per-purpose random streams and an immutable snapshot of each recorded tick. Separate wall time from comparable results.
+
+## Implementation and validation gates
+
+1. Define heterogeneous robot profiles and scenario validation. Generate seeded piecewise Poisson orders and service durations or accept explicit orders. Check statistical sanity, stream independence and input bounds.
+2. Model directed aisles, temporary closures and duration-aware edge reservations. Reserve both endpoints until completion. Test opposing and intersecting moves, closures, cancellation and variable speeds.
+3. Add charging berths, service queues, energy feasibility and failure and repair clocks. Verify charging arithmetic, resource capacity, energy reserves and repair distributions.
+4. Integrate deterministic dispatch, motion, service, failure recovery and event logs. Test busy resources, stranded-load prevention, failed robots holding floor space, pre-pickup release and loaded retention. Disallow unsafe steps. Bound all runs.
+5. Compute operational metrics and serial Monte Carlo comparisons with JSON and CSV export. Verify hand-calculated examples, sample statistics, fixed workloads and API regression.
+6. Add an operations view and batch controls while preserving existing design and navigation. Validate builds, representative requests and replay.
+7. Benchmark 16, 32, 64 and 100 robots on matched scenarios, independently check collisions, document assumptions, limitations, decisions and reproducibility. Run all regressions.
+
+## Decisions and risks
+
+Use one-second ticks and one-meter cells as defaults. Quantize travel and service upward. Dimensions are metadata only. Use conservative holds, queue ownership, bounded replanning and explicit blocked outcomes. Never present discrete safety as geometric safety or optimality. Admission requires a feasible directed route through pickup, delivery and a charger with sufficient energy. Retain a reserve at each transition. Expose incomplete work, stalls and resource starvation. Use a fixed observation window for matched comparisons. Report uncertainty across independent seeds, including sample size and undefined observations. Parameters are illustrative until calibrated.
+
+---
+
 # Phase 2 | Multi-robot fleet orchestration
 
 **Approved and implemented.** See the [run guide](README.md) and [validation results](benchmarks/README.md). The original design and Phase 1 plan are retained below.
