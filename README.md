@@ -2,6 +2,10 @@
 
 An Industrial Engineering project for studying robot navigation in a warehouse. Phase 1 asks how many moves a single robot needs to reach a destination with fixed shelving. A Python simulation computes the route. React and HTML Canvas replay it.
 
+## Phase 6 fleet intelligence
+
+Use physical operations with finite drives to compare dispatch, routing, workstation leases, parking and charging. The [policy guide](docs/INTELLIGENCE.md) covers configuration and limitations. The [engineering report](docs/INTELLIGENCE_RESULTS.md) compares 430 runs against commit `96cbb6c`. Policies remain opt-in.
+
 ## Run locally
 
 Use Python 3.11+ and Node 22.12+ with npm. The following commands assume a POSIX shell and start in the repository root. In the first terminal, install the backend and start FastAPI.

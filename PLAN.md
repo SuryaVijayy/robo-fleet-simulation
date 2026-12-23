@@ -11,7 +11,7 @@ Control 96cbb6c. [Decisions, trade-offs, risks and validation gates](docs/INTELL
 7. 6.7 Objective configuration over policy estimates.
 8. 6.8 UI and diagnostic exports over physical results.
 9. 6.9 Matched independent experiments over archived and current engines.
-10. 6.10 Release validation and engineering report.
+10. 6.10 Release validation and [engineering report](docs/INTELLIGENCE_RESULTS.md). All ten stages implemented. Keep experimental policies opt-in.
 
 # Operational capacity and congestion validation before Phase 6
 

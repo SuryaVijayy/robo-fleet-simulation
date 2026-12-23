@@ -50,6 +50,10 @@ def measure(root, body, warm, stop, deadlines):
         ticks=s.ticks,
         robots=len(s.robots),
         empty_s=empty,
+        access_delay_s=sum(x["access_delay_s"] for x in a["stations"]),
+        recovery_rate=events["recovery_success"] / events["recovery_attempt"]
+        if events["recovery_attempt"]
+        else None,
         service_s=sum(x["service_s"] for x in a["stations"]),
         cleared=int(m["clear_s"] is not None),
         on_time=sum(
@@ -185,7 +189,7 @@ def execute(args):
 
 def write(name, rows):
     with (OUT / name).open("w") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -231,5 +235,15 @@ if __name__ == "__main__":
                 for v in vs
             ]
             rows = list(pool.map(execute, jobs))
+        controls = {
+            r["seed"]: r
+            for r in rows
+            if r["case"] == "medium" and r["variant"] == "baseline"
+        }
+        for row in rows:
+            if row["variant"] == "replica":
+                for k, value in row.items():
+                    if k not in ("variant", "ms_tick"):
+                        assert controls[row["seed"]][k] == value, (row["seed"], k)
         write("runs.csv", rows)
         write("paired.csv", summarize(rows))
