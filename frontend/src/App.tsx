@@ -34,7 +34,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
     </svg>
   )
 }
-const obstacles: Point[] = []
+export const obstacles: Point[] = []
 for (const x of [3, 7, 11, 15])
   for (const y of [2, 8, 14])
     for (let i = 0; i < 2; i++)
@@ -186,6 +186,9 @@ export default function App() {
           </svg>
           <strong>RoboFleet</strong>
           <span>Warehouse simulator</span>
+          <a className="switch" href="?mode=fleet">
+            Fleet mode
+          </a>
           <button onClick={() => guide.current?.showModal()}>
             <Icon name="help" />
             Guide

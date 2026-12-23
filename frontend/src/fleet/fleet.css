@@ -1,0 +1,224 @@
+.switch {
+  margin-left: auto;
+  color: white;
+  text-decoration: none;
+  font-size: 0.92rem;
+  padding: 8px 12px;
+  border: 1px solid #52647b;
+  border-radius: 7px;
+}
+.switch + button {
+  margin-left: 0;
+}
+.fleet .heading {
+  margin: 18px 0;
+}
+.configure {
+  background: #235eee;
+  color: white;
+  border-color: #235eee;
+}
+.configure:hover {
+  background: #194ecf;
+}
+.heading .configure,
+.fleet h2 small,
+.transport select {
+  margin-left: auto;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  padding: 17px 0;
+  margin-bottom: 18px;
+}
+.strip div {
+  padding-left: 16px;
+  color: #50607a;
+  font-size: 0.86rem;
+  border-right: 1px solid #e3e8f0;
+}
+.strip strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.4rem;
+  color: #172437;
+}
+.strip div:last-child {
+  border: 0;
+}
+.fleet {
+  font-variant-numeric: tabular-nums;
+}
+.fleet .maphead {
+  height: 50px;
+}
+.fleet .legend {
+  height: 42px;
+}
+.fleet .legend b {
+  background: #ffbf39;
+  color: #162335;
+  border-radius: 3px;
+  padding: 2px 4px;
+}
+.fleet .status,
+.roster em,
+.downloads button,
+.summary p {
+  text-transform: capitalize;
+}
+.fleet canvas {
+  max-height: clamp(420px, calc(100vh - 430px), 650px);
+  cursor: pointer;
+}
+.transport {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 18px 16px;
+  font-size: 0.88rem;
+  border-top: 1px solid #e5e9ef;
+}
+.transport input {
+  width: 100%;
+  margin: 0;
+  accent-color: #235eee;
+  cursor: pointer;
+}
+.rosterlist {
+  max-height: 255px;
+  overflow: auto;
+  margin: 16px 0;
+}
+.rosterlist button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 26px 1fr 1fr 1.3fr;
+  text-align: left;
+  border-color: transparent;
+  font-size: 0.9rem;
+  padding: 9px 6px;
+}
+.rosterlist button[aria-pressed='true'] {
+  border-color: #a9bff3;
+  background: #edf3ff;
+}
+.rosterlist b {
+  border-radius: 50%;
+  color: white;
+  line-height: 25px;
+  text-align: center;
+}
+.rosterlist span,
+.rosterlist em {
+  color: #55667c;
+  font-weight: 400;
+  font-style: normal;
+}
+.rosterlist em {
+  text-align: right;
+}
+.task,
+.summary {
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+.task small {
+  display: block;
+  margin-top: 6px;
+}
+.summary p {
+  margin: 9px 0;
+  color: #43536b;
+  text-transform: none;
+}
+.summary details {
+  border-top: 1px solid #dde4ee;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.summary summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.summary ol {
+  max-height: 165px;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+}
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.fleet dialog label {
+  display: flex;
+  align-items: center;
+  margin: 14px 0;
+  gap: 9px;
+}
+.fleet dialog input[type='number'],
+.fleet dialog select {
+  margin-left: auto;
+  width: 55%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px;
+}
+.fleet dialog input[type='checkbox'] {
+  width: auto;
+  margin: 0;
+}
+.fleet textarea {
+  width: 100%;
+  margin-bottom: 12px;
+}
+@media (max-width: 990px) {
+  .strip {
+    grid-template-columns: repeat(4, 1fr);
+    row-gap: 14px;
+  }
+}
+@media (max-width: 850px) {
+  .fleet canvas {
+    max-height: 50vh;
+  }
+  .fleet .phase {
+    display: none;
+  }
+  .strip div {
+    padding-left: 7px;
+    font-size: 0.77rem;
+  }
+  .strip strong {
+    font-size: 1.03rem;
+  }
+  .transport {
+    gap: 6px;
+    padding: 10px;
+  }
+  .transport button,
+  .transport select,
+  .heading .configure {
+    padding: 8px;
+  }
+  .transport span {
+    font-size: 0.79rem;
+  }
+  .fleet .legend {
+    font-size: 0.78rem;
+  }
+  .fleet .heading h1 {
+    font-size: 1.3rem;
+  }
+  .switch {
+    font-size: 0.82rem;
+    padding: 6px;
+  }
+  .fleet .workspace {
+    gap: 12px;
+  }
+}
