@@ -1,6 +1,18 @@
 """Chain feasible arrival headings, payloads and a charger return in dispatch estimates."""
 
+from functools import lru_cache
 from math import inf
+from typing import NamedTuple
+
+
+class Work(NamedTuple):
+    pickup: tuple
+    delivery: tuple
+    pickup_heading: float | None
+    delivery_heading: float | None
+    kg: float
+    load: int
+    unload: int
 
 
 def mass(r):
@@ -25,7 +37,39 @@ class Budget:
         self.engine = engine
         self.berths = [b for station in s.chargers for b in station.cells]
 
+        self.cached = lru_cache(maxsize=8192)(self._estimate)
+
     def estimate(
+        self,
+        p,
+        cell,
+        yaw,
+        job=None,
+        loaded=False,
+        service=None,
+        *,
+        objective=None,
+        dock=None,
+    ):
+        # Job identity, release time and priority do not enter this static estimate.
+        key = (
+            Work(
+                job.pickup,
+                job.delivery,
+                job.pickup_heading,
+                job.delivery_heading,
+                job.kg,
+                job.load,
+                job.unload,
+            )
+            if job
+            else None
+        )
+        return self.cached(
+            p, cell, yaw, key, loaded, service, objective=objective, dock=dock
+        )
+
+    def _estimate(
         self,
         p,
         cell,

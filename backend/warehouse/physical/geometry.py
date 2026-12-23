@@ -1,6 +1,7 @@
 """Conservative polygonal safety envelopes and exact polygon sweeps for translation."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import atan2, cos, hypot, pi, sin
 
 from shapely import STRtree
@@ -34,6 +35,8 @@ class Shape:
             (self.radius + self.clearance) / cos(pi / 48), quad_segs=12
         )
 
+    # Immutable Shapely polygons depend only on the exact padded pose.
+    @lru_cache(maxsize=8192)  # noqa: B019 - Shape is a frozen value key.
     def footprint(self, at, heading, clearance=True):
         margin = self.clearance if clearance else 0
         if self.kind == "circle":
@@ -48,6 +51,7 @@ class Shape:
             ]
         )
 
+    @lru_cache(maxsize=4096)  # noqa: B019 - No reference to a floor or engine.
     def sweep(self, a, b, heading):
         if a == b:
             return self.footprint(a, heading)

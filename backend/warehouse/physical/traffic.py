@@ -1,6 +1,7 @@
 """Reserve a spatial sweep for the life of a traversal. After arrival hold its footprint."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import dist, pi
 
 from shapely import STRtree
@@ -25,6 +26,7 @@ class Trajectory:
         return tuple(a + (b - a) * u for a, b in zip(self.start, self.end))
 
 
+@lru_cache(maxsize=1024)
 def turn_envelope(shape, at):
     radius = (
         (shape.width / 2 + shape.clearance) ** 2

@@ -102,6 +102,8 @@ class PhysicalEngine(Operations):
         if self.s.orders is not None:
             return orders(self.s, order_type=Job)
         s = self.s
+        if s.demand.pickups and s.demand.deliveries:
+            return orders(s, locations=(), order_type=Job)
         points = [
             (x + 0.5, y + 0.5)
             for x in range(int(s.width))

@@ -185,3 +185,24 @@ def test_invalid_waiting_locations():
                     "waiting_positions": [p],
                 }
             )
+
+
+def test_static_budget_cache_distinguishes_heading_payload_and_service():
+    s = one()
+    e = Engine(s)
+    job = s.orders[0]
+    p = s.robots[0].profile
+
+    def cost(j, yaw=0):
+        return e.energy.estimate(p, (4, 2), yaw, j, objective="time")
+
+    base = cost(job)
+    hits = e.energy.cached.cache_info().hits
+    assert cost(job.model_copy(update={"id": "Y"})) == base
+    assert e.energy.cached.cache_info().hits == hits + 1
+    assert cost(job.model_copy(update={"load": 8})) == base + 6
+    assert cost(job.model_copy(update={"delivery": (5, 2), "kg": 100})) > base
+    assert (
+        cost(job.model_copy(update={"delivery_heading": 1.2, "pickup_heading": 0}), 1.3)
+        != base
+    )
