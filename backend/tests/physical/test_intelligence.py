@@ -28,3 +28,17 @@ def test_surplus_parks_off_route():
     e = Engine(s, True).run()
     assert len(e.active) == 1 and e.bots["B"].cell == (4, 6)
     assert not any(f["collisions"] for f in e.frames)
+
+
+def test_reservation_detour():
+    from .test_capacity import pair
+
+    s = pair(
+        strategy={"routing": "reservation", "wait_price": 10},
+        orders=[{"id": "X", "pickup": [2, 2], "delivery": [8, 2], "load": 0}],
+    )
+    s.robots[1].cell = (5, 2)
+    e = Engine(s, True, diagnostics=True)
+    e.step()
+    assert e.table.moves["A"].end != (8, 2)
+    assert any(d["event"] == "route_score" and d["selected"] for d in e.diagnostics)

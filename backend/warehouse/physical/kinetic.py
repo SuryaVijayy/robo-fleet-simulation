@@ -11,6 +11,7 @@ from .geometry import changed
 from .lattice import Lattice
 from .motion import State
 from .planning import AnyAngle
+from .prediction import select
 from .timed import TimedTraffic, envelope
 from .traffic import audit
 from .trajectory import leg
@@ -20,9 +21,17 @@ class KineticEngine(PhysicalEngine):
     def setup_navigation(self, s):
         self.planner = AnyAngle(s, limit=400)
         self.coordinator.exclusive = True
-        self.lattice = Lattice(self.planner, s.objective)
+        self.lattice = Lattice(
+            self.planner,
+            s.objective
+            if s.strategy.routing == "legacy"
+            else "energy"
+            if s.strategy.routing == "energy"
+            else "time",
+        )
         self.energy = Budget(self, s)
         self.table = TimedTraffic(self.planner.floor, s)
+        self.heat = {}
         self.access = Access(s)
         self.now = 0
         self.disruptions = {}
@@ -210,6 +219,7 @@ class KineticEngine(PhysicalEngine):
         else:
             self.replans += 1
             path = self.query(r.p, r.cell, goal, yaw, mass(r), final)
+            path = select(self, r, path, goal, final)
             factor = 1 - r.speed.random() * r.p.variability
             self.pending[r.id] = (key, path, factor)
             self.route_status[r.id] = path.status
@@ -386,6 +396,12 @@ class KineticEngine(PhysicalEngine):
             }
             for rid, point in self.access.grants.items()
         ]
+        self.heat = {p: v * 0.85 for p, v in self.heat.items() if v > 0.05}
+        for r in self.bots.values():
+            if r.state.startswith("blocked"):
+                point = tuple(round(x) for x in r.cell)
+                self.heat[point] = self.heat.get(point, 0) + 1
+        frame["heat"] = [(p, v) for p, v in self.heat.items()]
         capture(self, frame)
         n = self.s.substeps
         times = {self.t + i / n for i in range(1, n + 1)} | {

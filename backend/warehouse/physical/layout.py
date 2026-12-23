@@ -143,6 +143,11 @@ class AccessPolicy(Spec):
 
 
 class Strategy(Spec):
+    routing: Literal[
+        "legacy", "distance", "time", "traffic", "reservation", "energy"
+    ] = "legacy"
+    energy_price: Rate = 0
+    wait_price: Rate = 1
     dynamic: bool = False
     minimum: int = Field(default=1, ge=1, le=100)
     maximum: int = Field(default=100, ge=1, le=100)
