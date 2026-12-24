@@ -19,3 +19,17 @@ def test_domain():
     ]:
         with pytest.raises(ValueError):
             Problem(**args)
+
+
+def test_prices():
+    from warehouse.decision.economics import Prices
+    from warehouse.lab.design import Design
+
+    c = Design(fleet=4, mixed=True).model_dump()
+    m = {"energy_wh": 1000, "ticks": 900, "total_done": 2}
+    rates = Prices(electricity_kwh=0.25, period_hours=40)
+    cost, parts = rates.evaluate(c, m)
+    assert parts["electricity"] == 1 and parts["acquisition"] == 5.4
+    assert cost["period_cost"] == sum(parts.values()) * 40
+    assert cost["cost_order"] == cost["cost_h"] / 8
+    assert rates.evaluate(c, m | {"total_done": 0})[0]["cost_order"] is None

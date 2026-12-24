@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from ..lab.design import Design
 from ..operations.model import Positive, Rate, Spec
+from .economics import Prices
 
 SCALES = {
     "throughput_h": -100,
@@ -67,6 +68,7 @@ class Span(Spec):
 
 
 class Problem(Spec):
+    prices: Prices = Field(default_factory=Prices)
     base: Design = Field(default_factory=Design)
     variables: dict[str, list[int | float | str | bool] | Span] = Field(
         min_length=1, max_length=16
