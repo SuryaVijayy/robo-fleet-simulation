@@ -116,3 +116,62 @@ def test_no_recommendation_if_holdout_fails():
     p = Problem(variables={"fleet": [4]})
     r = {"eligible": True, "id": "x"}
     assert recommend(p, [r], {"x": {"nominal": {"eligible": False}}})["id"] is None
+
+
+def test_failed_search_and_price_only_cache(tmp_path):
+    from warehouse.decision.report import run
+
+    p = Problem(
+        base={"active": 2, "rate": 5, "warm": 15, "observe": 60, "drain": 150},
+        variables={"fleet": [1, 2]},
+        seeds=[7, 42],
+        holdout=[307, 401],
+        maximum={"cost_h": 1},
+    )
+    result = run(p, tmp_path / "first", tmp_path / "cache")
+    assert result["recommendation"]["id"] is None
+    assert any("invalid trial" in x["violations"] for x in result["ranked"])
+    q = p.model_copy(
+        update={"maximum": {}, "prices": p.prices.model_copy(update={"robot": 10000})}
+    )
+    adjusted = run(q, tmp_path / "other", tmp_path / "cache")
+    valid = next(x for x in adjusted["ranked"] if x["config"]["fleet"] == 2)
+    assert valid["cached"]
+    assert valid["components"]["acquisition"] == 1
+    # The less expensive candidate passes training but misses an independent seed.
+    assert (
+        valid["eligible"]
+        and "unfinished work"
+        in adjusted["checks"][valid["id"]]["nominal"]["violations"]
+    )
+    assert adjusted["recommendation"]["id"] is None
+
+
+def test_published_decisions_replay_and_recompute():
+    from warehouse.decision.api import layout, status
+    from warehouse.decision.ranking import assess
+    from warehouse.lab.runner import digest
+    from warehouse.physical.engine import Engine
+
+    for case in ["sizing", "dispatch", "layout", "charging", "robust"]:
+        report = status(case)["report"]
+        problem = Problem.model_validate(report["problem"])
+        winner = report["recommendation"]["id"]
+        assert {digest(c) for c in problem.candidates()} == {
+            r["id"] for r in report["ranked"]
+        }
+        assert all(x["eligible"] for x in report["checks"][winner].values())
+        row = report["ranked"][0]
+        assert assess(problem, row["config"], row["samples"])["score"] == row["score"]
+        design = layout(case, winner)
+        assert design.seed == problem.holdout[0]
+        assert not Engine(design, True).step()["collisions"]
+
+
+def test_policy_and_variable_types():
+    from warehouse.lab.design import Design, build
+
+    p = Problem(variables={"policy": ["fifo", "batch"], "charging": ["opportunity"]})
+    assert [build(Design(**c)).policy for c in p.candidates()] == ["fifo", "batch"]
+    with pytest.raises(ValueError):
+        Problem(variables={"fleet": ["wrong"]})

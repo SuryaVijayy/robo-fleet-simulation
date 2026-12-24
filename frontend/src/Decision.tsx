@@ -609,6 +609,45 @@ export default function Decision() {
             </label>
             <small>Active weights · {JSON.stringify(spec?.objectives)}</small>
             <details className="controls">
+              <summary>Decision variables</summary>
+              <p>
+                Select a starting domain, then edit its levels in the problem
+                definition.
+              </p>
+              {Object.entries({
+                fleet: [3, 4, 6],
+                active: [2, 3, 4],
+                mixed: [false, true],
+                speed: [1, 1.3],
+                capacity: [1, 2],
+                chargers: [1, 2, 3],
+                topology: ['open', 'aisle', 'loop'],
+                placement: ['apron', 'corridor'],
+                policy: ['fifo', 'nearest', 'batch'],
+                'strategy.lane_admission': [false, true],
+                'strategy.routing': ['legacy', 'orthogonal'],
+              }).map(([k, v]) => {
+                const vars = spec?.variables as
+                  | Record<string, unknown>
+                  | undefined
+                return (
+                  <label key={k} style={{ display: 'flex' }}>
+                    <input
+                      type="checkbox"
+                      checked={!!vars?.[k]}
+                      onChange={(e) => {
+                        const next = { ...vars }
+                        if (e.target.checked) next[k] = v
+                        else delete next[k]
+                        edit(json({ ...spec, variables: next }))
+                      }}
+                    />
+                    {k}
+                  </label>
+                )
+              })}
+            </details>
+            <details className="controls">
               <summary>Operational requirements</summary>
               {setting('minimum', 'throughput_h', 'Minimum orders / hour')}
               {setting('minimum', 'on_time', 'Minimum on-time fraction (0–1)')}

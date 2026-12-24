@@ -25,6 +25,8 @@ SCALES = {
     "backlog_final": 10,
 }
 FIELDS = {
+    "policy",
+    "charging",
     "fleet",
     "active",
     "mixed",
@@ -107,6 +109,33 @@ class Problem(Spec):
         if any(v > self.maximum.get(k, v) for k, v in self.minimum.items()):
             raise ValueError("Contradictory constraints")
         levels = self.levels()
+        for field, values in levels.items():
+            if field in {
+                "mixed",
+                "paired_lanes",
+                "strategy.optimize",
+                "strategy.predictive",
+                "strategy.lane_admission",
+            }:
+                expected = (bool,)
+            elif field in {
+                "placement",
+                "topology",
+                "charging",
+                "policy",
+                "strategy.routing",
+                "strategy.coordination",
+                "access.admission",
+                "access.parking",
+                "access.staging",
+            }:
+                expected = (str,)
+            else:
+                expected = (int, float)
+            if any(type(v) not in expected for v in values):
+                raise ValueError(f"Wrong type for {field}")
+        if len(set(self.stress)) != len(self.stress):
+            raise ValueError("Select unique stress cases")
         if (
             any(not v or len(set(v)) != len(v) for v in levels.values())
             or prod(map(len, levels.values())) > 20000
@@ -120,10 +149,18 @@ class Problem(Spec):
             for k, v in self.variables.items()
         }
 
+    def baseline(self):
+        # Keep identifiers of the original default policy configurations.
+        c = self.base.model_dump(exclude={"seed"})
+        for key, default in (("charging", "fixed"), ("policy", "nearest")):
+            if c[key] == default and key not in self.variables:
+                del c[key]
+        return c
+
     def candidates(self):
         levels = self.levels()
         for values in product(*levels.values()):
-            c = self.base.model_dump(exclude={"seed"})
+            c = self.baseline()
             for k, v in zip(levels, values):
                 if "." in k:
                     parent, child = k.split(".")

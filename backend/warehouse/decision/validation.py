@@ -41,9 +41,7 @@ def paired(control, trial):
 def validate(p, ranked, folder, cache, rev):
     cases = list(dict.fromkeys(["nominal", *p.stress]))
     selected = [x for x in ranked if x["eligible"]][: p.shortlist]
-    targets = [("baseline", p.base.model_dump(exclude={"seed"}))] + [
-        (x["id"], x["config"]) for x in selected
-    ]
+    targets = [("baseline", p.baseline())] + [(x["id"], x["config"]) for x in selected]
     out = {}
     for key, c in targets:
         out[key] = {}

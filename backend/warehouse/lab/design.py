@@ -22,6 +22,8 @@ class Design(Spec):
     corridor: float = Field(2, ge=1, le=3)
     topology: Literal["open", "aisle", "loop"] = "open"
     placement: Literal["apron", "corridor", "random"] = "apron"
+    policy: Literal["fifo", "nearest", "batch"] = "nearest"
+    charging: Literal["fixed", "opportunity"] = "fixed"
     paired_lanes: bool = False
     speed: float = Field(1.3, gt=0, le=4)
     battery: float = Field(1000, gt=0, le=5000)
@@ -117,6 +119,8 @@ def build(d: Design):
         width=w,
         height=h,
         robots=robots,
+        policy=d.policy,
+        charging=d.charging,
         ticks=d.warm + d.observe,
         seed=d.seed,
         substeps=2,
