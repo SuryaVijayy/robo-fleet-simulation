@@ -1,3 +1,16 @@
+# Phase 9 | Verified local decision support and owner handoff
+
+Reference 7fb0a42. Keep existing modes, original results, braking, collision checks and independent audit. No hosted compute or new operating services. Local research release only.
+
+1. 9.1 Add opt-in shared-zone admission around actual finite trajectories, reject blocked exits, age waiting requests and bound occupancy permissions. Test crossing, opposing, failure and egress against archived control.
+2. 9.2 Screen short stochastic cases before shifts. Budget at most 60 pilots and 24 full shifts, four processes, 300 wall seconds per run. Preserve failures and backlog. Use independent seeds and matched archived workloads.
+3. 9.3 Separate capital and operating components, observed input provenance, break-even thresholds, sensitivity and previously untouched confirmation seeds for frozen Phase 8 recommendations.
+4. 9.4 Connect the workflow with shared navigation, a measured executive view, accessible controls, comparison and exports.
+5. 9.5 Audit dependencies and boundaries, restrict workloads, validate errors, interruption and recovery, add reproducible local setup, browser checks and CI.
+6. 9.6 Publish three reproducible business cases with raw results, diagrams, screenshots, uncertainties and a timed demo.
+7. 9.7 Teach the actual implementation in an owner guide with evidence-led debugging and tiered interview questions, with answers separately.
+8. 9.8 Verify the full suite, repeat studies, check browser journeys and evidence, publish limitations, push commits and tag v1.0.0 after verification. Freeze major feature development.
+
 # Phase 8 | Automated optimization and decision support
 
 Implemented and evaluated. See the [engineering report](docs/OPTIMIZATION.md), including the limits of paired-row traffic and validation under uncertainty.
