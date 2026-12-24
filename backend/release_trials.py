@@ -207,7 +207,7 @@ def invoke(args):
     return meta | result
 
 
-def main(shift):
+def main(shift, docks=False):
     from warehouse.lab.runner import digest, save, summary
     from warehouse.operations.results import estimate
 
@@ -228,16 +228,29 @@ def main(shift):
                 eight=(archive.ROOT, {"fleet": 8, "active": 4}, True),
                 docks=(archive.ROOT, {"chargers": 2}, True),
             )
+        if docks:
+            name = "dock_probe"
+            cases = {"docks": (archive.ROOT, {"chargers": 2}, True)}
         tasks = [
             (root, k, BASE_CONFIG | patch, s, shift, g)
-            for s in (SHIFT if shift else PILOT)
+            for s in (SHIFT[:4] if docks else SHIFT if shift else PILOT)
             for k, (root, patch, g) in cases.items()
         ]
         results = list(pool.map(invoke, tasks))
+    if docks:
+        results += [
+            x
+            for x in json.loads((OUT / "shift.json").read_text())["runs"]
+            if x["case"] == "gate" and x["seed"] in SHIFT[:4]
+        ]
     for x in results:
         x["config_hash"] = digest(x["config"])
     groups = summary(results)
-    base = {x["seed"]: x for x in results if x["case"] == "archive" and "metrics" in x}
+    base = {
+        x["seed"]: x
+        for x in results
+        if x["case"] == ("gate" if docks else "archive") and "metrics" in x
+    }
     for group in groups:
         pairs = [
             (base[x["seed"]], x)
@@ -265,4 +278,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "worker":
         print(json.dumps(trial(sys.argv[2], *json.load(sys.stdin)), allow_nan=False))
     else:
-        main(sys.argv[1] == "shift")
+        main(sys.argv[1] in ("shift", "docks"), sys.argv[1] == "docks")
