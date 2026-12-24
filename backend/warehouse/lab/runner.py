@@ -142,7 +142,7 @@ def summary(results, batch=None):
     return out
 
 
-def execute(batch, folder, retry=False, progress=None):
+def execute(batch, folder, retry=False, progress=None, cancelled=None):
     folder.mkdir(parents=True, exist_ok=True)
     rev = revision()
     spec = folder / "batch.json"
@@ -186,7 +186,7 @@ def execute(batch, folder, retry=False, progress=None):
     try:
         status("running")
         while todo or live:
-            if (folder / "cancel").exists():
+            if (folder / "cancel").exists() or (cancelled and cancelled()):
                 break
             previous = len(live)
             while todo and len(live) < limit:

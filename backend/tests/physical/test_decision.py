@@ -33,3 +33,34 @@ def test_prices():
     assert cost["period_cost"] == sum(parts.values()) * 40
     assert cost["cost_order"] == cost["cost_h"] / 8
     assert rates.evaluate(c, m | {"total_done": 0})[0]["cost_order"] is None
+
+
+def test_budget_cancel_resume_cache(tmp_path):
+    from warehouse.decision.search import Cancelled, checkpoint, explore
+
+    def assess(p, c, rows):
+        return {"eligible": True, "score": c["fleet"], "config": c, "rows": rows}
+
+    folder = tmp_path / "a"
+    p = Problem(
+        base={"fleet": 4, "active": 1, "observe": 5, "warm": 0, "drain": 0},
+        variables={"fleet": [2, 3, 4]},
+        seeds=[1, 2],
+        method="adaptive",
+        budget=2,
+    )
+    rev = checkpoint(p, folder)
+
+    def run(dest):
+        checkpoint(p, dest)
+        return explore(p, dest, tmp_path / "cache", assess, rev)
+
+    (folder / "cancel").touch()
+    with pytest.raises(Cancelled):
+        run(folder)
+    (folder / "cancel").unlink()
+    first = run(folder)
+    assert len(first) == 2 and first == run(folder)
+    again = run(tmp_path / "b")
+    assert [x["config"] for x in first] == [x["config"] for x in again]
+    assert all(x["cached"] for x in again)
