@@ -69,7 +69,13 @@ class Span(Spec):
         return out
 
 
+class Source(Spec):
+    kind: Literal["hypothetical", "user", "external"]
+    reference: str = Field(min_length=1, max_length=200, pattern=r"\S")
+
+
 class Problem(Spec):
+    sources: dict[str, Source] = Field(default_factory=dict)
     prices: Prices = Field(default_factory=Prices)
     base: Design = Field(default_factory=Design)
     variables: dict[str, list[int | float | str | bool] | Span] = Field(
@@ -97,6 +103,13 @@ class Problem(Spec):
 
     @model_validator(mode="after")
     def check(self):
+        allowed = {
+            f"{prefix}.{field}"
+            for prefix, schema in (("base", Design), ("prices", Prices))
+            for field in schema.model_fields
+        }
+        if self.sources.keys() - allowed:
+            raise ValueError("Cite a base or prices field")
         seeds = self.seeds + self.holdout
         if len(set(seeds)) != len(seeds):
             raise ValueError("Distinct training and holdout seeds required")
@@ -173,3 +186,18 @@ class Problem(Spec):
         return sum(
             w * means[k] / SCALES[k] for k, w in self.objectives.items() if w
         ) / sum(self.objectives.values())
+
+
+class Import(Spec):
+    problem: Problem
+    source: Source
+    base: dict = Field(default_factory=dict)
+    prices: dict = Field(default_factory=dict)
+
+    def apply(self):
+        data = self.problem.model_dump()
+        for key, values in (("base", self.base), ("prices", self.prices)):
+            data[key].update(values)
+            for field in values:
+                data["sources"][key + "." + field] = self.source.model_dump()
+        return Problem.model_validate(data)

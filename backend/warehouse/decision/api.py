@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from ..lab.api import gate
 from ..lab.design import Design, build
 from ..lab.runner import ROOT, read, save
-from .problem import Problem
+from .problem import Import, Problem
 from .report import run
 from .search import checkpoint
 
@@ -112,3 +112,11 @@ def layout(key: str, candidate: str):
         if row["id"] == candidate and row["samples"]:
             return build(Design(**row["config"], seed=report["problem"]["holdout"][0]))
     raise HTTPException(404, "No replayable design")
+
+
+@router.post("/import")
+def import_values(payload: Import):
+    try:
+        return payload.apply()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc

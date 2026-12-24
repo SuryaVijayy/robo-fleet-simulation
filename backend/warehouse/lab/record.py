@@ -93,6 +93,7 @@ def measure(job, path):
         peak_loaded=counters["peak_loaded"],
         parallel_s=counters["parallel_s"],
         idle_edges=counters["idle_edges"],
+        downtime_s=stats["downtime_s"],
         energy_wh=stats["energy_wh"],
         ticks=s.ticks,
         total_done=stats["completed"],
