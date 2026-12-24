@@ -1,3 +1,20 @@
+# Phase 8 | Automated optimization and decision support
+
+Preserve 4f96006 as the Phase 7 control. Continue using physical timed reservations, footprint and braking checks and independent audits. No default policy changes.
+
+1. Measure apron egress, corridor stalls and actual parallel work. Compare controlled dispatch limits, placement and capacity. Test bounded regional admission on distributed work.
+2. Define discrete domains, objective directions, mandatory constraints and validation over the lab design.
+3. Derive hypothetical hourly component costs, period and delivery costs with unit tests.
+4. Reuse the isolated runner for budgeted enumeration, random sampling and adaptive search. Validate cache identity, cancellation, resume and replay.
+5. Filter undefined outcomes and violations before computing the evaluated Pareto frontier.
+6. Reserve independent seeds for demand, fault, charger and speed stress. Report uncertainty and violations.
+7. Rank and explain eligible designs and alternatives including explicit no-solution outcomes.
+8. Expose searches, charts, economics and physical replay through a local workspace.
+9. Publish matched sizing, dispatch, layout, charging and robust cases and compare search methods.
+10. Run regression, API, frontend and safety checks. Publish reproducible results, assumptions and limits.
+
+Keep search sequential at decision boundaries and parallel within replications. Retain failed trials. Verify each stage and commit independently.
+
 # Phase 7 | Large-scale simulation and operational scalability
 
 Implemented and evaluated. See the [engineering report](docs/SCALABILITY.md) and [experiment guide](docs/EXPERIMENTS.md). The original dense case remains operationally constrained.
