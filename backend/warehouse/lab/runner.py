@@ -18,6 +18,7 @@ from ..operations.model import Spec
 from ..operations.results import estimate
 
 ROOT = Path(__file__).resolve().parents[2]
+TRIAL_SECONDS = 300
 MAX_WORKERS = min(6, max(1, (os.cpu_count() or 2) - 1))
 
 
@@ -209,10 +210,16 @@ def execute(batch, folder, retry=False, progress=None, cancelled=None):
                         "MKL_NUM_THREADS": "1",
                     },
                 )
-                live[k] = (p, j)
+                live[k] = (p, j, time.monotonic())
             if len(live) != previous:
                 status("running")
-            for k, (p, j) in list(live.items()):
+            for k, (p, j, started) in list(live.items()):
+                expired = (
+                    p.poll() is None and time.monotonic() - started > TRIAL_SECONDS
+                )
+                if expired:
+                    p.kill()
+                    p.wait()
                 if p.poll() is None:
                     continue
                 del live[k]
@@ -220,7 +227,11 @@ def execute(batch, folder, retry=False, progress=None, cancelled=None):
                 result = (
                     read(tmp)
                     if p.returncode == 0 and tmp.exists()
-                    else {"error": f"Worker exit {p.returncode}"}
+                    else {
+                        "error": "Worker timeout"
+                        if expired
+                        else f"Worker exit {p.returncode}"
+                    }
                 )
                 tmp.unlink(missing_ok=True)
                 if "error" in result:
@@ -234,13 +245,13 @@ def execute(batch, folder, retry=False, progress=None, cancelled=None):
                 status("running")
             time.sleep(0.04)
     finally:
-        for p, _ in live.values():
+        for p, _, _started in live.values():
             p.terminate()
             p.wait()
         for k in live:
             for ext in (".partial", ".output", ".job"):
                 (folder / (k + ext)).unlink(missing_ok=True)
-        todo.update({k: j for k, (_, j) in live.items()})
+        todo.update({k: j for k, (_, j, _) in live.items()})
         live.clear()
         status("cancelled" if todo else "complete")
     results = rows(folder)

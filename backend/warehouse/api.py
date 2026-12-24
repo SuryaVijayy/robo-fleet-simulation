@@ -1,4 +1,6 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from .decision.api import router as decisions
@@ -42,3 +44,37 @@ def run(layout: Layout) -> Run:
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     return simulate(scenario)
+
+
+@app.middleware("http")
+async def local_limits(request, call_next):
+    if request.method == "POST":
+        limit = 2 * 1024**2
+        size = request.headers.get("content-length", "")
+        if (
+            not size.isdecimal()
+            or len(size) > 12
+            or "transfer-encoding" in request.headers
+        ):
+            return JSONResponse(
+                {"code": "length", "detail": "Send a fixed-length request"}, 411
+            )
+        if int(size) > limit:
+            return JSONResponse(
+                {"code": "payload", "detail": "Request exceeds 2 MiB"}, 413
+            )
+        if (
+            int(size)
+            and request.headers.get("content-type", "").split(";")[0].lower()
+            != "application/json"
+        ):
+            return JSONResponse(
+                {"code": "format", "detail": "Send application/json"}, 415
+            )
+    return await call_next(request)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, exc):
+    issues = [{k: e[k] for k in ("loc", "msg", "type")} for e in exc.errors()[:20]]
+    return JSONResponse({"code": "invalid_input", "detail": issues}, 422)

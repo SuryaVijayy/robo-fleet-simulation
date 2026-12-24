@@ -34,6 +34,10 @@ def validate(layout: Layout, robot: int | None = None):
 
 @router.post("/simulate")
 def simulate(layout: Layout, diagnostics: bool = False, decisions: bool = False):
+    if layout.ticks * len(layout.robots) * layout.substeps > 250000:
+        raise HTTPException(
+            422, "Compute limit exceeded. Reduce run size or use the offline runner."
+        )
     try:
         data = run(
             layout,

@@ -1,0 +1,16 @@
+# Local release runbook
+
+Run from the repository root on a private POSIX workstation with Git history, Python 3.12, make, Node 22.23.1 and npm. The runner uses Python resource accounting. Native Windows is untested. Allow package registry access at install time. Keep the full repository including benchmarks. The archived control requires commit 7fb0a42.
+
+1. Run `make setup verify`. The backend uses an isolated venv and pinned runtime and test dependencies. npm ci installs the lockfile. pip build tooling is resolved separately. Version pins do not attest to package integrity.
+2. Keep `make api` and `make ui` running in separate terminals. Use http://127.0.0.1:5173/ and check http://127.0.0.1:8000/docs for the API. Connection refused usually means the process stopped or the port is occupied. The built static bundle needs a same-origin /api proxy. Vite provides that proxy locally.
+3. For acceptance tests run `(cd frontend && npx playwright install chromium)` then `make browser`. Alternatively use `CHANNEL=chrome make browser` with local Chrome. Add SCREENS=1 to refresh the three screenshots. Use an idle server. The test creates real local jobs.
+4. Cancel work before stopping services with Ctrl-C. Completed trials persist in backend/.experiments and backend/.decisions. Resume from history on the same revision. A changed revision needs a new batch. After an abrupt exit check for orphaned workers. Export reports before removing local job folders. No automatic retention or storage quotas.
+
+## Operating envelope
+
+Use one Uvicorn worker. The in-process gate serializes searches and lab batches. Their subprocesses have a five-minute wall limit per attempt, up to six workers, two for full traces. API batches allow 500 attempts including retries, 32 for full recordings. Search requests budget up to 500 simulations including planned holdouts. CLI batches retain their own trial limits. Individual physical replays allow 250,000 robot-substeps. Physical and operations batches cap robot-seconds at 100,000 and 500,000 respectively. POST accepts fixed-length JSON up to 2 MiB or an empty body. Structured validation errors omit submitted input and cap the list at 20 issues. A cancelled replay request only aborts the client wait. Background batches can terminate their workers.
+
+The shared navigation replaces repeated headers. The simulator, lab and optimizer use the same physical engine, while JSON exports and replay histories have separate persistence requirements. Large traces can still consume disk and RAM. Keep secrets and sensitive observed inputs out of local histories, exports and Git. No login, tenant boundary, TLS termination, aggregate quota or durable distributed job manager is provided. Do not open the ports publicly. Remote deployment would need access control, isolated workers, resource and request quotas, storage retention and an approved host. No infrastructure was provisioned.
+
+The release check ran npm audit, pip check and pip-audit against requirements.lock with --no-deps --disable-pip. No known advisories were reported at check time. Recheck as advisories evolve. Starlette warns about its TestClient httpx adapter. Track the migration separately. CI builds, tests and exercises both services locally. Its Linux execution must be checked on GitHub independently.

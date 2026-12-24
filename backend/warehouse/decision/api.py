@@ -38,6 +38,14 @@ def locate(key):
 
 
 def launch(p, path):
+    if (
+        p.budget * len(p.seeds)
+        + (p.shortlist + 1) * len(p.holdout) * (1 + len(p.stress))
+        > 500
+    ):
+        raise HTTPException(
+            422, "Compute limit exceeded. Reduce run size or use the offline runner."
+        )
     global active
     if not gate.acquire(blocking=False):
         raise HTTPException(409, "Local workers already busy")

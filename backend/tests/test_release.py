@@ -98,3 +98,39 @@ def test_demo_handoff():
     assert (
         c.post("/api/release/design", json={"fleet": 1, "active": 2}).status_code == 422
     )
+
+
+def test_limits():
+    from fastapi.testclient import TestClient
+
+    from warehouse.api import app
+
+    c = TestClient(app)
+    assert c.post("/api/simulate", content=b"x" * 2100000).status_code == 413
+    assert c.post("/api/simulate", content="{}").status_code == 415
+    assert (
+        c.post("/api/release/design", json={"fleet": 500}).json()["code"]
+        == "invalid_input"
+    )
+    assert (
+        c.post(
+            "/api/experiments", json={"mode": "full", "seeds": list(range(33))}
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(
+            "/api/decision", json={"variables": {"fleet": [3]}, "budget": 500}
+        ).status_code
+        == 422
+    )
+
+
+def test_timeout_checkpoint_and_retry(monkeypatch, tmp_path):
+    from warehouse.lab import runner
+
+    batch = runner.Batch(cases={"test": {"warm": 0, "observe": 1, "drain": 0}})
+    monkeypatch.setattr(runner, "TRIAL_SECONDS", 0)
+    assert runner.execute(batch, tmp_path)[0]["error"] == "Worker timeout"
+    monkeypatch.setattr(runner, "TRIAL_SECONDS", 300)
+    assert "metrics" in runner.execute(batch, tmp_path, retry=True)[0]

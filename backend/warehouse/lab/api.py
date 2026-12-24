@@ -23,6 +23,12 @@ def locate(key: UUID):
 
 
 def launch(path, batch, retry):
+    if sum(1 for _ in jobs(batch, "")) * (batch.retries + 1) > (
+        32 if batch.mode == "full" else 500
+    ):
+        raise HTTPException(
+            422, "Compute limit exceeded. Reduce run size or use the offline runner."
+        )
     global active
     if not gate.acquire(blocking=False):
         raise HTTPException(409, "A local batch is already running")
