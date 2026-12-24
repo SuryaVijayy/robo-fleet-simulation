@@ -2,6 +2,10 @@
 
 An Industrial Engineering project for studying robot navigation in a warehouse. Phase 1 asks how many moves a single robot needs to reach a destination with fixed shelving. A Python simulation computes the route. React and HTML Canvas replay it.
 
+## Phase 8 optimization and decision support
+
+Open [Fleet optimization](http://127.0.0.1:5173/?mode=optimize) after starting both services. Explore the published cases or define your own requirements and compare feasible designs. See [engineering report, assumptions and CLI](docs/OPTIMIZATION.md) and [raw study records](benchmarks/phase8). Economic inputs are illustrative.
+
 ## Phase 7 experiment workspace
 
 Open [Experiments](http://127.0.0.1:5173/?mode=experiments) after starting both services. Configure paired trials, monitor workers, compare results and download compact records. See the [runner guide](docs/EXPERIMENTS.md), [engineering report](docs/SCALABILITY.md) and [raw studies](benchmarks/scale7). The generator accepts 200 physical robots. The strongest results use only two dispatch slots.

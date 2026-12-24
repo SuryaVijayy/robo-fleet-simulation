@@ -1,5 +1,7 @@
 # Phase 8 | Automated optimization and decision support
 
+Implemented and evaluated. See the [engineering report](docs/OPTIMIZATION.md), including the limits of paired-row traffic and validation under uncertainty.
+
 Preserve 4f96006 as the Phase 7 control. Continue using physical timed reservations, footprint and braking checks and independent audits. No default policy changes.
 
 1. Measure apron egress, corridor stalls and actual parallel work. Compare controlled dispatch limits, placement and capacity. Test bounded regional admission on distributed work.
