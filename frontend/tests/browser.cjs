@@ -19,7 +19,9 @@ const assert = require('node:assert/strict')
     await page.locator('tbody tr').first().waitFor()
     assert.match(await page.locator('table').innerText(), /16.45/)
     await shot('overview')
-    await page.getByRole('combobox',{name:'Study'}).selectOption('dock_probe')
+    await page
+      .getByRole('combobox', { name: 'Study' })
+      .selectOption('dock_probe')
     await page.getByText('20.25', { exact: true }).first().waitFor()
     await Promise.all([
       page.waitForEvent('download'),
@@ -29,6 +31,10 @@ const assert = require('node:assert/strict')
     await page.getByText('Layout and station access validated.').waitFor()
     await button('Simulate').click()
     await page.waitForSelector('.transport')
+    await button('Play').click()
+    await button('Pause').click()
+    await page.getByLabel('Simulation time').fill('114')
+    await page.evaluate(() => window.scrollTo(0, 0))
     await shot('physical')
     console.log('Study download, generation and simulation passed')
     for (const mode of ['single', 'fleet', 'operations']) {
@@ -55,18 +61,16 @@ const assert = require('node:assert/strict')
     const uploaded = page.waitForResponse((r) =>
       r.url().endsWith('/decision/import'),
     )
-    await page
-      .getByLabel('Import observed inputs')
-      .setInputFiles({
-        name: 'inputs.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(
-          JSON.stringify({
-            source: { kind: 'hypothetical', reference: 'UI test' },
-            prices: { labor_h: 9 },
-          }),
-        ),
-      })
+    await page.getByLabel('Import observed inputs').setInputFiles({
+      name: 'inputs.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(
+        JSON.stringify({
+          source: { kind: 'hypothetical', reference: 'UI test' },
+          prices: { labor_h: 9 },
+        }),
+      ),
+    })
     assert.equal((await uploaded).status(), 200)
     await page
       .getByLabel('Labor / hour', { exact: true })

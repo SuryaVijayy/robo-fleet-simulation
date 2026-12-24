@@ -1,6 +1,43 @@
 # RoboFleet Simulation
 
-An Industrial Engineering project for studying robot navigation in a warehouse. Phase 1 asks how many moves a single robot needs to reach a destination with fixed shelving. A Python simulation computes the route. React and HTML Canvas replay it.
+A local Industrial Engineering decision lab. Generate a warehouse, replay physical operations and test a fleet investment against replicated demand. The release study found an expensive trap. A fleet that finished every order in short screening completed only **23.2%** across five simulated eight-hour shifts. The [engineering report](docs/RELEASE.md) explains why.
+
+![Overview showing baseline and alternative outcomes](docs/screens/overview.png)
+
+## Start here
+
+Use a private macOS or Linux workstation with Python 3.12, Node 22.23.1, npm, Git and make. From the root run `make setup verify`, then keep `make api` and `make ui` open in separate terminals. Visit [Overview](http://127.0.0.1:5173/). See the [runbook](docs/DEPLOYMENT.md) for installation, resource limits and browser checks.
+
+[Operating cases and limitations](docs/RELEASE.md) · [Raw observations](benchmarks/release) · [Owner guide](docs/MASTERY.md) · [Practice answers](docs/ANSWERS.md) · [Decision log](docs/DECISIONS.md)
+
+## Five-minute demonstration
+
+| Minute | Action | Question to answer |
+|---|---|---|
+| 1 | Compare 10-minute screening with 8-hour shifts, keeping the four-robot alternative. | Does perfect pilot completion survive a shift? |
+| 2 | Generate the default short warehouse, click Simulate and Play, inspect a robot. | Which robots actually move under load? |
+| 3 | Return to Overview and choose the dock test. Read the change interval and download the JSON. | Would you buy another dock on this evidence? |
+| 4 | Open Optimize and choose fleet sizing. Compare holdout results, costs and alternatives. Use displayed assumptions before editing a published problem. | What is the least costly tested option meeting the short target? |
+| 5 | Download Report, open the recommended design in Physical and show the confirmation data from Overview. | What additional evidence would authorize a purchase? |
+
+The demos use simulated operations and illustrative costs. Release scope ends at local validation. Ongoing work is limited to maintenance, owner learning and external feedback.
+
+## System map
+
+```mermaid
+flowchart LR
+  UI[React and Canvas] -->|JSON| API[FastAPI on loopback]
+  API --> Modes[Grid and operations engines]
+  API --> Physical[Physical engine]
+  API --> Search[Optimizer]
+  Search --> Lab[Experiment workers]
+  API --> Lab
+  Lab --> Physical
+  Physical --> Audit[Independent interval audit]
+  Audit --> Measures[Metrics and recorded traces]
+  Measures --> UI
+  Measures --> Search
+```
 
 ## Phase 8 optimization and decision support
 
@@ -16,13 +53,13 @@ Use physical operations with finite drives to compare dispatch, routing, worksta
 
 ## Run locally
 
-Use Python 3.11+ and Node 22.12+ with npm. The following commands assume a POSIX shell and start in the repository root. In the first terminal, install the backend and start FastAPI.
+Use Python 3.12 and Node 22.23.1 with npm. The following commands assume a POSIX shell and start in the repository root. In the first terminal, install the backend and start FastAPI.
 
 ```sh
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[test]'
+python -m pip install -r requirements.lock -e '.[test]'
 python -m pytest -q
 python -m uvicorn warehouse.api:app --port 8000
 ```

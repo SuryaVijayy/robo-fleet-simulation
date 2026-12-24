@@ -33,7 +33,7 @@ ZONES = [
 ]
 
 
-def trial(root, config, seed, shift, gate):
+def trial(root, config, seed, shift, gate, inspect_at=0):
     sys.path.insert(0, root)
     from warehouse.decision.economics import Prices
     from warehouse.lab.design import Design, build
@@ -85,7 +85,31 @@ def trial(root, config, seed, shift, gate):
     done = 0
     energy = 0
     for tick in range(s.ticks):
+        if inspect_at and tick == inspect_at - 1:
+            e.diagnostics = []
         f = e.step()
+        if tick + 1 == inspect_at:
+            return {
+                "time": inspect_at,
+                "delivered": len(e.delivered),
+                "robots": [
+                    {
+                        k: r.get(k)
+                        for k in (
+                            "id",
+                            "state",
+                            "cell",
+                            "end",
+                            "task",
+                            "after_wh",
+                            "blockers",
+                            "heading",
+                        )
+                    }
+                    for r in f["robots"]
+                ],
+                "diagnostics": e.diagnostics,
+            }
         e.frames.pop()
         obs = warm <= tick < stop
         stats["collisions"] += f["collisions"]
@@ -275,7 +299,22 @@ def main(shift, docks=False):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "worker":
+    if sys.argv[1] == "inspect":
+        from warehouse.lab.runner import save
+
+        samples = {}
+        for case, seed, full, tick in [
+            ("gate", 9231, True, 6000),
+            ("road", 8101, False, 500),
+        ]:
+            cfg = BASE_CONFIG | ({"placement": "corridor"} if case == "road" else {})
+            samples[case] = {
+                "seed": seed,
+                "config": cfg,
+                **trial(str(archive.ROOT), cfg, seed, full, True, tick),
+            }
+        save(OUT / "snapshots.json", samples)
+    elif sys.argv[1] == "worker":
         print(json.dumps(trial(sys.argv[2], *json.load(sys.stdin)), allow_nan=False))
     else:
         main(sys.argv[1] in ("shift", "docks"), sys.argv[1] == "docks")
