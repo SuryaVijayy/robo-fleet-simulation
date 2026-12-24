@@ -8,18 +8,35 @@ import Fleet from './fleet/Fleet'
 import './style.css'
 import './fleet/fleet.css'
 
+import Overview from './Overview'
+import './workspace.css'
+const pages = [
+  ['overview', 'Overview', Overview],
+  ['physical', 'Physical', Editor],
+  ['experiments', 'Experiments', Lab],
+  ['optimize', 'Optimize', Decision],
+  ['operations', 'Operations', Operations],
+  ['fleet', 'Grid fleet', Fleet],
+  ['single', 'Single robot', App],
+] as const
+const mode = new URLSearchParams(location.search).get('mode')
+const [active, , Page] = pages.find(([k]) => k === mode) ?? pages[0]
 createRoot(document.getElementById('root')!).render(
-  new URLSearchParams(location.search).get('mode') === 'optimize' ? (
-    <Decision />
-  ) : new URLSearchParams(location.search).get('mode') === 'experiments' ? (
-    <Lab />
-  ) : new URLSearchParams(location.search).get('mode') === 'single' ? (
-    <App />
-  ) : new URLSearchParams(location.search).get('mode') === 'operations' ? (
-    <Operations />
-  ) : new URLSearchParams(location.search).get('mode') === 'physical' ? (
-    <Editor />
-  ) : (
-    <Fleet />
-  ),
+  <>
+    <header>
+      <nav aria-label="Workspace" className="workspace">
+        <strong>RoboFleet</strong>
+        {pages.map(([k, label]) => (
+          <a
+            key={k}
+            href={'?mode=' + k}
+            aria-current={active === k ? 'page' : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+    </header>
+    <Page />
+  </>,
 )

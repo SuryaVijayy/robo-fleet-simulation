@@ -83,3 +83,18 @@ def test_import():
     obj.base["unknown"] = 8
     with pytest.raises(ValueError):
         obj.apply()
+
+
+def test_demo_handoff():
+    from fastapi.testclient import TestClient
+
+    from warehouse.api import app
+
+    c = TestClient(app)
+    assert c.get("/api/release/other").status_code == 422
+    assert len(c.get("/api/release/shift").json()["runs"]) == 20
+    layout = c.post("/api/release/design", json={"fleet": 4, "active": 2}).json()
+    assert c.post("/api/physical/validate", json=layout).status_code == 200
+    assert (
+        c.post("/api/release/design", json={"fleet": 1, "active": 2}).status_code == 422
+    )

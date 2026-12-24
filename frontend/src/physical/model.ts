@@ -85,6 +85,7 @@ export type Layout = {
   seed: number
   obstacles: Structure[]
   aisles: { start: Point; end: Point; width: number }[]
+  intersections?: { vertices: Point[] }[]
   zones: {
     vertices: Point[]
     direction?: Point | null

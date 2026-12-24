@@ -399,7 +399,14 @@ function Results({ report: r, batch }: { report: Report; batch: string }) {
             </tbody>
           </table>
         </div>
-        <h3>Hypothetical USD per hour</h3>
+        <h3>Modeled USD per hour</h3>
+        {stats.stats.capex && (
+          <p>
+            Upfront capital ${fmt(stats.stats.capex.mean)} · Capital / h $
+            {fmt(stats.stats.capital_h.mean)} · Operating / h $
+            {fmt(stats.stats.opex_h.mean)}
+          </p>
+        )}
         {Object.entries(stats.components).map(([k, v]) => (
           <div key={k} className="money">
             <span>{k}</span>
@@ -409,6 +416,11 @@ function Results({ report: r, batch }: { report: Report; batch: string }) {
         ))}
         <details>
           <summary>Price assumptions</summary>
+          <p>
+            Unlisted inputs are hypothetical. Sources refer to imported fields
+            before search overrides.
+          </p>
+          <pre>{json(r.problem.sources ?? {})}</pre>
           <pre>{json(r.problem.prices)}</pre>
         </details>
       </section>
@@ -416,7 +428,9 @@ function Results({ report: r, batch }: { report: Report; batch: string }) {
   )
 }
 export default function Decision() {
-  const [key, pick] = useState('dispatch'),
+  const [key, pick] = useState(
+      new URLSearchParams(location.search).get('case') || 'dispatch',
+    ),
     [ids, list] = useState<string[]>([]),
     [state, set] = useState<State>(),
     [version, bump] = useState(0),
@@ -520,15 +534,6 @@ export default function Decision() {
   }
   return (
     <>
-      <header>
-        <div className="bar">
-          <strong>RoboFleet</strong>
-          <span>Decision support</span>
-          <a href="?mode=experiments" className="switch">
-            Experiments ↗
-          </a>
-        </div>
-      </header>
       <main className="lab decision">
         <div className="labrow">
           <div>
@@ -659,9 +664,39 @@ export default function Decision() {
               </small>
             </details>
             <details className="controls">
-              <summary>Hypothetical prices · USD</summary>
+              <summary>Prices & inputs · hypothetical USD by default</summary>
+              <label>
+                Import observed inputs (JSON)
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    try {
+                      if (file.size > 100000)
+                        throw Error('Use a file below 100 kB')
+                      const data = await api('/import', {
+                        ...JSON.parse(await file.text()),
+                        problem: JSON.parse(text),
+                      })
+                      edit(json(data))
+                      warn('')
+                    } catch (e) {
+                      warn(String(e))
+                    }
+                  }}
+                />
+              </label>
+              <small>
+                Include source, base and prices. Check provenance in the problem
+                JSON after editing.
+              </small>
               {Object.entries({
                 robot: 'Robot purchase',
+                labor_h: 'Labor / hour',
+                downtime_robot_h: 'Downtime / failed robot-hour',
+                infrastructure_hours: 'Infrastructure life (hours)',
                 omni_premium: 'Omni premium',
                 maintenance_robot_h: 'Maintenance / robot-hour',
                 electricity_kwh: 'Electricity / kWh',

@@ -188,18 +188,6 @@ export default function Lab() {
   const failed = data?.rows.filter((r) => r.error).length ?? 0
   return (
     <>
-      <header>
-        <div className="bar">
-          <strong>RoboFleet</strong>
-          <span>Experiment lab</span>
-          <a className="switch" href="?mode=optimize">
-            Optimize
-          </a>
-          <a className="switch" href="?mode=physical">
-            Physical warehouse ↗
-          </a>
-        </div>
-      </header>
       <main className="lab">
         <div className="labrow">
           <div>

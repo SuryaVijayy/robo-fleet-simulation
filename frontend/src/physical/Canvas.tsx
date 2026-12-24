@@ -137,6 +137,8 @@ export default function Canvas({
         '#477fa3',
       )
     }
+    for (const z of layout.intersections ?? [])
+      polygon(z.vertices, '#f7b64345', '#b67803')
     for (const z of layout.zones ?? [])
       polygon(z.vertices, '#ba88fd35', '#8753bb')
     for (const z of layout.closures ?? [])

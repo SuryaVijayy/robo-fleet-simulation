@@ -176,26 +176,14 @@ export default function App() {
   }
   return (
     <>
-      <header>
-        <div className="bar">
-          <svg width="33" height="36" viewBox="0 0 32 36" aria-hidden="true">
-            <path
-              fill="#ffbf39"
-              d="M16 1 31 9 16 17 1 9zM1 13l13 7v15L1 27zM18 20l13-7v6l-13 7zM18 29l13-7v5l-13 8z"
-            />
-          </svg>
-          <strong>RoboFleet</strong>
-          <span>Warehouse simulator</span>
-          <a className="switch" href="?mode=fleet">
-            Fleet mode
-          </a>
-          <button onClick={() => guide.current?.showModal()}>
-            <Icon name="help" />
-            Guide
-          </button>
-        </div>
-      </header>
       <main>
+        <button
+          style={{ float: 'right' }}
+          onClick={() => guide.current?.showModal()}
+        >
+          <Icon name="help" />
+          Guide
+        </button>
         <div className="heading">
           <h1>Single-robot navigation</h1>
           <span className="phase">Phase 01</span>

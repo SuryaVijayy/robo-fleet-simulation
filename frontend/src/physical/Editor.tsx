@@ -268,6 +268,15 @@ export default function Editor() {
   useEffect(() => () => controller.current?.abort(), [])
   useEffect(() => {
     const q = new URLSearchParams(location.search)
+    if (q.has('generated')) {
+      const raw = sessionStorage.getItem('design')
+      if (raw) void send('validate', JSON.parse(raw), true)
+      else {
+        fail(true)
+        notice('Generate a scenario from Overview in this tab.')
+      }
+      return
+    }
     const id = q.get('search'),
       design = q.get('design')
     if (
@@ -306,25 +315,23 @@ export default function Editor() {
   }, [playing, speed, duration])
   return (
     <>
-      <header>
-        <div className="bar">
-          <strong>RoboFleet</strong>
-          <span>Warehouse simulator</span>
-          <a className="switch" href="?mode=optimize">
-            Optimize
-          </a>
-          <a className="switch" href="?mode=experiments">
-            Experiments
-          </a>
-          <a className="switch" href="?mode=operations">
-            Grid operations
-          </a>
-        </div>
-      </header>
       <main className="fleet physical">
         <div className="heading">
           <h1>Physical warehouse</h1>
           <div className="physical-buttons">
+            {busy && (
+              <button
+                onClick={() => {
+                  controller.current?.abort()
+                  loading(false)
+                  notice(
+                    'Stopped waiting. A running server calculation may still finish.',
+                  )
+                }}
+              >
+                Cancel request
+              </button>
+            )}
             <button onClick={() => void send('validate')} disabled={busy}>
               Validate
             </button>
