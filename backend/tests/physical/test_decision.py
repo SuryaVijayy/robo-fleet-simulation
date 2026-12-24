@@ -64,3 +64,30 @@ def test_budget_cancel_resume_cache(tmp_path):
     again = run(tmp_path / "b")
     assert [x["config"] for x in first] == [x["config"] for x in again]
     assert all(x["cached"] for x in again)
+
+
+def test_pareto_and_missing():
+    from warehouse.decision.ranking import assess, rank
+
+    p = Problem(
+        variables={"fleet": [4, 6]}, objectives={"throughput_h": 1, "cost_h": 1}
+    )
+
+    def point(n, t, done=1):
+        c = p.base.model_dump() | {"fleet": n}
+        m = {
+            "arrivals": 1,
+            "collisions": 0,
+            "completion": done,
+            "backlog_final": 1 - done,
+            "throughput_h": t,
+            "ticks": 120,
+            "energy_wh": 100,
+            "total_done": done,
+        }
+        return assess(p, c, [{"seed": 7, "metrics": m}])
+
+    a, b, c, d = point(4, 100), point(6, 200), point(6, 90), point(4, 300, 0)
+    rank(p, [a, b, c, d])
+    assert a["pareto"] and b["pareto"] and not c["pareto"] and not d["eligible"]
+    assert point(4, None)["score"] is None
