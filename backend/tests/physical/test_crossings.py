@@ -60,3 +60,21 @@ def test_failure_does_not_unlock_physical_body():
         and f["robots"][1]["state"] == "intersection_wait"
         for f in e.frames
     )
+
+
+def test_slow_traversal_lease_expires_without_erasing_sweep():
+    s = crossing()
+    s.ticks = 170
+    s.policy = "fifo"
+    s.robots[0].profile = s.robots[0].profile.model_copy(
+        update={"speed_m_s": 0.1, "reverse_m_s": 0.1, "capacity_wh": 1000}
+    )
+    e = Engine(s, True)
+    e.step()
+    assert e.crossings.owners[0] == ("A", 60)
+    while e.t < 61:
+        e.step()
+    assert not e.crossings.owners
+    assert "A" in e.table.moves and "B" in e.crossings.denied
+    e.run()
+    assert len(e.delivered) == 2 and not any(f["collisions"] for f in e.frames)

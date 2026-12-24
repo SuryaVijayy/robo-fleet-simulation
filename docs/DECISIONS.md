@@ -45,3 +45,17 @@ See [equations and limitations](KINEMATICS.md) and the [controlled study](../ben
 * Reject dynamic padded-envelope gaps at or below 10⁻⁸ m. Long-run tests exposed numerical contact during a 0.75 m retreat. The guard-only experiment isolates its operational effect from admission changes.
 * Reuse immutable polygons and static route budget estimates. All grants and trajectory intersections are checked against current state. The serial comparison checks event and motion parity on a fixed fixture.
 * Count releases and departures separately and censor uncleared drains. Compare policies on matched order streams and report the number of independent seeds. See the [report](../benchmarks/capacity/README.md) for scaling regressions.
+
+# Release architecture and operating decisions
+
+The [policy analysis](INTELLIGENCE.md), [experiment design](EXPERIMENTS.md) and [optimization report](OPTIMIZATION.md) describe Phases 6–8. The [Phase 9 report](RELEASE.md) and [owner map](MASTERY.md) describe the release.
+
+| Decision | Rationale and residual risk |
+|---|---|
+| Gate selected physical crossings | Guard an exit with an already planned stopped leg. Keep timed reservations authoritative, including after a 60 s lease expires. The rule can inhibit a valid multi-step turn. |
+| Keep the control executable | Run 7fb0a42 in a separate interpreter from a Git archive. Reuse common demand. Changes to row pairing still change destinations. |
+| Separate scheduled waits from failed moves | Prevent recovery from repeatedly reversing service or crossing decisions. Resource cycles can remain hidden. Read queue ownership with movement dependencies. |
+| Validate through drain and report unfinished work | Arrival cohorts and observation departures answer different questions. Do not purchase against a conditional P95 alone. |
+| Preserve historical decisions | Confirm frozen candidates on six fresh seeds at two rates. Stress prices without training on confirmation outcomes. |
+| Use a local process gate and portable build commands | Keep private data and computation local. No multi-tenant guarantees. Shared browser checks in CI guard the interface. |
+| Freeze major development | Track reproducible defects, owner questions and external evidence. Reopen an engineering decision only with an explicit scope and acceptance criteria. |

@@ -12,7 +12,7 @@ from .physical.api import router as physical
 from .release_api import router as release
 from .simulation import Run, simulate
 
-app = FastAPI(title="Robo Fleet Simulation")
+app = FastAPI(title="Robo Fleet Simulation", version="1.0.0")
 app.include_router(router)
 app.include_router(operations)
 app.include_router(experiments)

@@ -11,6 +11,10 @@ Reference 7fb0a42. Keep existing modes, original results, braking, collision che
 7. 9.7 Teach the actual implementation in an owner guide with evidence-led debugging and tiered interview questions, with answers separately.
 8. 9.8 Verify the full suite, repeat studies, check browser journeys and evidence, publish limitations, push commits and tag v1.0.0 after verification. Freeze major feature development.
 
+## Phase 9 disposition
+
+9.1–9.8 delivered for the local v1.0.0 release. Major feature development is frozen. The operational study did **not** establish sustainable shift capacity. See [release results](docs/RELEASE.md), [runbook](docs/DEPLOYMENT.md) and [owner curriculum](docs/MASTERY.md). Historical plans and acceptance checklists below preserve their original context.
+
 # Phase 8 | Automated optimization and decision support
 
 Implemented and evaluated. See the [engineering report](docs/OPTIMIZATION.md), including the limits of paired-row traffic and validation under uncertainty.

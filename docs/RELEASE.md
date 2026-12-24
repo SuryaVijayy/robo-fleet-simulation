@@ -110,3 +110,9 @@ For measured inputs choose user with a dated measurement reference or external w
 ![Optimizer with a hypothetical labor input](screens/decision.png)
 
 The [local runbook](DEPLOYMENT.md) explains job recovery and access restrictions. [Owner study guide](MASTERY.md) covers the architecture. The data and assumptions support a portfolio exercise only. Major feature work is frozen.
+
+## Release verification
+
+The preserved control is 7fb0a42. Published milestones are separate Git commits. The release replay matched all 176 unique trials for operational outputs. The four repeated controls in dock_probe are references to earlier trials. The verification run is not a second independent sample. Tests cover timing, motion, intersections including a lease expiring mid-traversal, economic units, API validation and timeout recovery. The frontend build, Node tests and Playwright journeys cover comparison and export, generated replay, play/pause/seek, earlier mode access, interrupted experiments, assumption import, search recovery and recommendation handoff. The [first hosted Linux workflow](https://github.com/SuryaVijayy/robo-fleet-simulation/actions/runs/51689148597) verified the 9.5 build. CI also runs on subsequent pushes. See [the runbook](DEPLOYMENT.md) for reproduction.
+
+For maintenance reports capture commit, mode, configuration, seed, earliest divergent tick, requested and observed behavior, and a redacted trace. A change to admission, queue handling or collision checks requires replaying both failed and successful cases. Revisit the resource dependency gap before treating any shift estimate as a sizing target.
