@@ -47,6 +47,7 @@ def run(layout, *, check_clearance=False, diagnostics=False):
             engine.delivered.get(j.id, float("inf")) <= j.deadline for j in due
         )
         counters["deadline_orders"] = len(due)
+        counters["intersection_wait_s"] = engine.crossings.wait_s
         counters["motion_s"] = engine.execution_s
         counters["invalidations"] = sum(
             e["kind"] == "trajectory_invalidated" for e in engine.events

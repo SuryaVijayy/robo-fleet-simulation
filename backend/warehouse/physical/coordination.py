@@ -85,6 +85,7 @@ class Coordinator:
                 or r.down
                 or r.state
                 in (
+                    "intersection_wait",
                     "access_wait",
                     "staging",
                     "staged",

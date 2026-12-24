@@ -186,6 +186,7 @@ class Strategy(Spec):
 
 
 class Layout(Scenario):
+    intersections: list[Zone] = Field(default_factory=list, max_length=16)
     strategy: Strategy = Field(default_factory=Strategy)
     access: AccessPolicy = Field(default_factory=AccessPolicy)
     version: Literal[4, 5] = 4
@@ -232,7 +233,7 @@ class Layout(Scenario):
                     f"{item.id}: structure overlaps another or exceeds the floor"
                 )
             obstacles.append(shape)
-        for item in [*self.zones, *self.aisles, *self.closures]:
+        for item in [*self.intersections, *self.zones, *self.aisles, *self.closures]:
             if not boundary.covers(item.polygon()):
                 raise ValueError("Zone, closure or aisle extends beyond the floor")
         if self.strategy.minimum > min(len(self.robots), self.strategy.maximum):
@@ -241,6 +242,10 @@ class Layout(Scenario):
             u.profile.motion == "ideal" for u in self.robots
         ):
             raise ValueError("Fleet intelligence requires a finite drive")
+        if self.intersections and any(r.profile.motion == "ideal" for r in self.robots):
+            raise ValueError("Intersections require finite drives")
+        if any(z.direction or z.allowed_models is not None for z in self.intersections):
+            raise ValueError("Use plain polygons for intersections")
         policy = self.access
         if policy != AccessPolicy() and all(
             u.profile.motion == "ideal" for u in self.robots

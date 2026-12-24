@@ -9,6 +9,7 @@ from .access import Access
 from .allocation import allocate
 from .budget import Budget, mass, terminal
 from .capacity import capture
+from .crossings import Crossings
 from .engine import PhysicalEngine
 from .geometry import changed
 from .lattice import Lattice
@@ -40,6 +41,7 @@ class KineticEngine(PhysicalEngine):
         self.static_audit = None
         self.record_frame = True
         self.access = Access(s)
+        self.crossings = Crossings(s)
         self.now = 0
         self.disruptions = {}
         self.execution_s = 0
@@ -120,6 +122,10 @@ class KineticEngine(PhysicalEngine):
         )
 
     def planning_order(self):
+        order = self.policy_order()
+        return self.crossings.order(order) if self.crossings.areas else order
+
+    def policy_order(self):
         mode = self.s.strategy.coordination
         if mode == "aged":
             return super().planning_order()
@@ -160,6 +166,8 @@ class KineticEngine(PhysicalEngine):
         return super().dispatch_available(r) and r.id in self.active
 
     def dispatch(self):
+        if self.crossings.areas:
+            self.crossings.begin(self)
         cfg = self.s.strategy
         if cfg.predictive:
             charging.review(self)
@@ -236,6 +244,8 @@ class KineticEngine(PhysicalEngine):
                 return self.access.relocations[r.id]
             del self.access.relocations[r.id]
         state = super().decide(r)
+        if r.id in self.crossings.denied:
+            return "intersection_wait"
         if state == "idle":
             return self.access.park(self, r) or state
         return state
@@ -267,7 +277,14 @@ class KineticEngine(PhysicalEngine):
         if r.wh + 1e-8 < need + m.energy(r.p, kg):
             self.trace(r, "insufficient_reserve", destination=m.end)
             return False
+        requested = (
+            self.crossings.request(self, r, m, escape) if self.crossings.areas else []
+        )
+        if requested is None:
+            return False
         ok = self.table.commit(r.id, m)
+        if ok and requested:
+            self.crossings.grant(self, r, m, requested)
         self.trace(
             r,
             "intent",
