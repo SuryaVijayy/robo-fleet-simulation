@@ -108,3 +108,11 @@ def test_holdout_stresses_and_matched_seeds():
 
     change = paired(rows([1, 2, 3]), rows([2, 1, 4]))["done"]
     assert change["n"] == 2 and change["mean"] == 0
+
+
+def test_no_recommendation_if_holdout_fails():
+    from warehouse.decision.report import recommend
+
+    p = Problem(variables={"fleet": [4]})
+    r = {"eligible": True, "id": "x"}
+    assert recommend(p, [r], {"x": {"nominal": {"eligible": False}}})["id"] is None
