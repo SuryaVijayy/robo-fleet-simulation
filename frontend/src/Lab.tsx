@@ -192,6 +192,9 @@ export default function Lab() {
         <div className="bar">
           <strong>RoboFleet</strong>
           <span>Experiment lab</span>
+          <a className="switch" href="?mode=optimize">
+            Optimize
+          </a>
           <a className="switch" href="?mode=physical">
             Physical warehouse ↗
           </a>

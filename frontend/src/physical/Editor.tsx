@@ -266,6 +266,36 @@ export default function Editor() {
     }
   }
   useEffect(() => () => controller.current?.abort(), [])
+  useEffect(() => {
+    const q = new URLSearchParams(location.search)
+    const id = q.get('search'),
+      design = q.get('design')
+    if (
+      !id ||
+      !design ||
+      !/^[a-z0-9-]+$/.test(id) ||
+      !/^[0-9a-f]{64}$/.test(design)
+    )
+      return
+    const controller = new AbortController()
+    loading(true)
+    fetch('/api/decision/' + id + '/layout/' + design, {
+      signal: controller.signal,
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error('Design could not be loaded')
+        const input = await r.json()
+        if (!controller.signal.aborted) await send('validate', input, true)
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) {
+          loading(false)
+          fail(true)
+          notice(String(e))
+        }
+      })
+    return () => controller.abort()
+  }, [])
   const duration = run?.frames.length ?? 0
   useEffect(() => {
     if (playing)
@@ -280,6 +310,9 @@ export default function Editor() {
         <div className="bar">
           <strong>RoboFleet</strong>
           <span>Warehouse simulator</span>
+          <a className="switch" href="?mode=optimize">
+            Optimize
+          </a>
           <a className="switch" href="?mode=experiments">
             Experiments
           </a>

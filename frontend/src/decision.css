@@ -1,0 +1,121 @@
+.decision.lab {
+  width: min(1280px, 94%);
+}
+.decision .labgrid {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+.decision section {
+  min-width: 0;
+}
+.decision .labrow label {
+  margin: 0;
+}
+.decision textarea {
+  height: 300px;
+  line-height: 1.55;
+}
+.decision .verdict {
+  border-top: 4px solid #127d70;
+}
+.decision .kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  color: #49647b;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.decision .kpis div {
+  background: #eaf6f3;
+  padding: 12px;
+  border-radius: 8px;
+}
+.decision .kpis b {
+  display: block;
+  font-size: 24px;
+  color: #114f4c;
+  margin-top: 6px;
+}
+.decision .scroll {
+  max-height: 360px;
+  overflow: auto;
+  margin: 14px 0;
+}
+.decision table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.decision td,
+.decision th {
+  padding: 10px 7px;
+  border-bottom: 1px solid #e4ebf0;
+  text-align: right;
+}
+.decision th {
+  position: sticky;
+  top: 0;
+  background: #f2f6fa;
+}
+.decision td:first-child,
+.decision th:first-child {
+  text-align: left;
+}
+.decision tr.chosen {
+  background: #e4f3ff;
+}
+.decision tr:has(button),
+.decision circle {
+  cursor: pointer;
+}
+.decision svg {
+  width: 100%;
+  font-size: 12px;
+  fill: #52677e;
+}
+.decision a {
+  font-weight: 600;
+}
+.decision .money {
+  display: grid;
+  grid-template-columns: 115px 1fr 80px;
+  gap: 10px;
+  align-items: center;
+  text-transform: capitalize;
+  margin-bottom: 9px;
+  font-size: 14px;
+}
+.decision .money b {
+  text-align: right;
+}
+.decision small,
+.decision p {
+  overflow-wrap: anywhere;
+}
+.decision .launch {
+  margin-top: 15px;
+}
+@media (max-width: 850px) {
+  .decision .labgrid {
+    grid-template-columns: 1fr;
+  }
+  .decision .kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.decision .controls {
+  padding: 12px 0;
+  border-bottom: 1px solid #e2eaf1;
+  font-size: 14px;
+  font-weight: 500;
+}
+.decision .controls summary {
+  cursor: pointer;
+}
+.decision .controls input[type='checkbox'] {
+  width: 17px;
+  accent-color: #087b70;
+}
