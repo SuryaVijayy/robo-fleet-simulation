@@ -64,6 +64,20 @@ def measure(job, path):
                     if e.diagnostics:
                         emit({"diagnostics": e.diagnostics})
                         e.diagnostics.clear()
+                if d.warm <= f["tick"] < stop:
+                    moving = sum(
+                        r["loaded"]
+                        and r["id"] in e.table.moves
+                        and e.table.moves[r["id"]].sample(e.now).speed > 0
+                        for r in f["robots"]
+                    )
+                    counters["peak_loaded"] = max(counters["peak_loaded"], moving)
+                    counters["parallel_s"] += int(moving > 2)
+                    counters["idle_edges"] += sum(
+                        e.bots[b].job is None and b not in e.table.moves
+                        for r in f["robots"]
+                        for b in r.get("blockers", ())
+                    )
                 counters["last"] = f["metrics"]
                 yield f
 
@@ -76,6 +90,11 @@ def measure(job, path):
     jobs = [o for o in e.orders if d.warm <= o.release < stop]
     m = report["summary"]
     m.update(
+        peak_loaded=counters["peak_loaded"],
+        parallel_s=counters["parallel_s"],
+        idle_edges=counters["idle_edges"],
+        energy_wh=stats["energy_wh"],
+        ticks=s.ticks,
         total_done=stats["completed"],
         fleet_busy=stats["utilization"],
         charger_busy=stats["charging_s"]

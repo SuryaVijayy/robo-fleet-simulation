@@ -22,6 +22,10 @@ class Design(Spec):
     corridor: float = Field(2, ge=1, le=3)
     topology: Literal["open", "aisle", "loop"] = "open"
     placement: Literal["apron", "corridor", "random"] = "apron"
+    paired_lanes: bool = False
+    speed: float = Field(1.3, gt=0, le=4)
+    battery: float = Field(1000, gt=0, le=5000)
+    variability: float = Field(0.1, ge=0, le=0.8)
     mixed: bool = False
     restricted: bool = False
     fault: bool = False
@@ -75,9 +79,10 @@ def build(d: Design):
                 "motion": "omni" if d.mixed and i % 2 else "differential",
                 "width_m": 0.55,
                 "length_m": 0.75,
-                "speed_m_s": 1.3,
+                "speed_m_s": d.speed,
+                "variability": d.variability,
                 "mtbf_s": 0,
-                "capacity_wh": 1000,
+                "capacity_wh": d.battery,
             },
         }
         for i, p in enumerate(starts)
@@ -142,5 +147,7 @@ def build(d: Design):
     TimedTraffic(Floor(s), s)
     jobs = orders(s, locations=(), order_type=Job)
     for j in jobs:
+        if d.paired_lanes:
+            j.delivery = drops[picks.index(j.pickup)]
         j.deadline = j.release + 120
     return s.model_copy(update={"orders": jobs, "ticks": s.ticks + d.drain})

@@ -164,6 +164,9 @@ class Engine:
     def optimize(self, idle, jobs):
         return None
 
+    def admissible(self, jobs):
+        return jobs
+
     def dispatch(self):
         jobs = sorted(self.queue.values(), key=lambda o: (-o.priority, o.release, o.id))
         idle = []
@@ -180,6 +183,7 @@ class Engine:
                 self.request_charge(r)
             else:
                 idle.append(r)
+        jobs = self.admissible(jobs)
         pairs = self.optimize(idle, jobs)
         if pairs is not None:
             jobs = []

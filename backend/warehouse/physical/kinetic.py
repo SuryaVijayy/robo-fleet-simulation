@@ -139,6 +139,19 @@ class KineticEngine(PhysicalEngine):
 
         return sorted(self.bots.values(), key=priority)
 
+    def admissible(self, jobs):
+        # Horizontal lanes share a token from assignment through discharge.
+        # Uncollected requeues release it. Loaded failures retain ownership.
+        if not self.s.strategy.lane_admission:
+            return jobs
+        busy = {r.job.pickup[1] for r in self.bots.values() if r.job}
+        heads = []
+        for j in jobs:
+            if j.pickup[1] not in busy:
+                heads.append(j)
+                busy.add(j.pickup[1])
+        return heads
+
     def optimize(self, idle, jobs):
         if self.s.strategy.optimize and idle and jobs:
             return allocate(self, idle, jobs)

@@ -166,6 +166,7 @@ class Weights(Spec):
 
 
 class Strategy(Spec):
+    lane_admission: bool = False
     roster: bool = False
     weights: Weights = Field(default_factory=Weights)
     coordination: Literal["aged", "rotate", "urgent"] = "aged"
