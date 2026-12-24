@@ -87,6 +87,11 @@ class Problem(Spec):
     )
     workers: int = Field(3, ge=1, le=6)
     shortlist: int = Field(2, ge=1, le=10)
+    stress: list[Literal["demand", "fault", "charging", "speed"]] = Field(
+        default_factory=list, max_length=4
+    )
+    demand_multiplier: Positive = 1.25
+    speed_multiplier: Positive = 0.85
 
     @model_validator(mode="after")
     def check(self):

@@ -91,3 +91,20 @@ def test_pareto_and_missing():
     rank(p, [a, b, c, d])
     assert a["pareto"] and b["pareto"] and not c["pareto"] and not d["eligible"]
     assert point(4, None)["score"] is None
+
+
+def test_holdout_stresses_and_matched_seeds():
+    from warehouse.decision.validation import paired, stress_config
+
+    p = Problem(variables={"fleet": [4]})
+    c = p.base.model_dump()
+    assert stress_config(p, c, "demand")["rate"] > c["rate"]
+    assert stress_config(p, c, "speed")["speed"] < c["speed"]
+    assert stress_config(p, c, "fault")["fault"]
+    assert stress_config(p, c, "charging")["battery"] == 45
+
+    def rows(ids):
+        return {"samples": [{"seed": i, "metrics": {"done": i}} for i in ids]}
+
+    change = paired(rows([1, 2, 3]), rows([2, 1, 4]))["done"]
+    assert change["n"] == 2 and change["mean"] == 0
